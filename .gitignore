@@ -1,0 +1,8 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Renviron
+datos/*
+!datos/README.md
+informe.html
+informe_files/

@@ -1,0 +1,20 @@
+---
+title: "Proyecto 3 de Minería de Datos"
+output: html_document
+---
+
+## Fase I. Diagnóstico inicial
+
+El conjunto procesado en el Lab 4 contiene una fila por línea de pedido.
+
+```{r}
+source(file.path("R", "01_datos.R"))
+datos <- cargar_datos()
+
+data.frame(
+  filas = nrow(datos),
+  columnas = ncol(datos),
+  valores_faltantes = sum(is.na(datos)),
+  filas_duplicadas = sum(duplicated(datos))
+)
+```
