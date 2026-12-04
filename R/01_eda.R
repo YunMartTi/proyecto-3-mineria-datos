@@ -9,9 +9,9 @@ print(dim(datos))
 tipos <- vapply(datos, function(columna) class(columna)[1L], character(1)) # Cuenta las columnas por tipo
 table(tipos) # cuántas veces aparece cada clase.
 
-columnas_clave <- intersect(
+columnas_clave <- intersect(          # reúne los seis nombres que queremos inspeccionar en un vector.
   c("id_venta", "numero_orden", "linea_orden", "fecha_orden",
-    "cantidad", "ventas_estimadas"), # reúne los seis nombres que queremos inspeccionar en un vector.
+    "cantidad", "ventas_estimadas"), 
   names(datos) # Nombres de todas las columnas del CSV
 )
 
@@ -41,7 +41,8 @@ cat(
 
 sort(nulos[nulos > 0], decreasing = TRUE)
 
-# PASO 4: comprobar cuántos meses con ventas tiene cada categoría para así decidir si podemos realizar el pronosticos del proximo mes.
+# PASO 4: comprobar cuántos meses con ventas tiene cada categoría para así decidir 
+  #si podemos realizar el pronosticos del proximo mes.
 
 fecha_orden <- as.Date(
   substr(datos$fecha_orden, 1, 10),
@@ -68,8 +69,10 @@ stopifnot(
   all(rowSums(indicadores_categoria) == 1)
 )
 
+# Recuperamos la categoría de cada linea de pedido
+
 posicion_categoria <- max.col(as.matrix(indicadores_categoria))
-categoria <- sub("^categoria_", "", columnas_categoria[posicion_categoria])
+categoria <- sub("^categoria_", "", columnas_categoria[posicion_categoria]) 
 
 # Paso 6: revisar la cobertura mensual por categoria.
 
@@ -104,15 +107,19 @@ print(data.frame(
 
 # 1. Recupera la cantidad original
 
-ventas_originales <- read.csv(file.path("datos", "fact_sales.csv"))
+ventas_originales <- read.csv(file.path("datos", "fact_sales.csv")) # para recuperar cuántas bicicletas se vendieron 
+  #realmente en cada línea de pedido. El Lab 4 había estandarizado la columna cantidad en data_process.csv
 
 stopifnot(
   !anyNA(ventas_originales$sales_id),
   anyDuplicated(ventas_originales$sales_id) == 0
 )
 
+# Match
 posicion_venta <- match(datos$id_venta, ventas_originales$sales_id)
 stopifnot(!anyNA(posicion_venta))
+
+# Proceso de recuperación de la cantidad original.
 
 cantidad_original <- ventas_originales$ORDER_QUANTITY[posicion_venta]
 stopifnot(!anyNA(cantidad_original))
@@ -133,7 +140,7 @@ ventas_mensuales_bikes <- aggregate( # aggregate() agrupa las líneas por mes y 
 )
 
 print(ventas_mensuales_bikes)
-cat("30 observaciones consecutivas, de enero de 2020 a junio de 2022, las cuales suben de 184 a 1.157 unidades")
+cat("30 observaciones consecutivas, de enero de 2020 a junio de 2022, las cuales suben de 184 a 1.157 unidades") 
 
 # PASO 8: Grafica la serie mensual
 
@@ -178,10 +185,10 @@ proporcion_entrenamiento <- 0.80
 n_meses <- nrow(serie_ordenada)
 n_entrenamiento <- floor(proporcion_entrenamiento * n_meses)
 
-indices_entrenamiento <- seq_len(n_entrenamiento)
+indices_entrenamiento <- seq_len(n_entrenamiento) # Generar los índices (del 1 al 24)
 
 entrenamiento <- serie_ordenada[indices_entrenamiento, ]
-prueba <- serie_ordenada[-indices_entrenamiento, ]
+prueba <- serie_ordenada[-indices_entrenamiento, ] #Excluir los meses de prueba
 
 # Verificar la cantidad de meses y el rango de cada conjunto
 
@@ -268,8 +275,8 @@ if ("2021-12" %in% detalle_atipicos$mes) {
       order(ventas_diarias_diciembre$unidades, decreasing = TRUE),
     ],
     5
-  ))
-}
+  )) 
+} # el 7 de diciembre fue el día con más ventas, representa cerca del 4,8 % del total mensual.
 
 ############################  PASO 10: preparar los predictores y revisar su correlación. ############################ 
 
@@ -291,6 +298,8 @@ print(head(datos_modelo[
 
 entrenamiento_modelo <- datos_modelo[indices_entrenamiento, ]
 prueba_modelo <- datos_modelo[-indices_entrenamiento, ]
+
+# Quita del entrenamiento el mes sin rezago.
 
 entrenamiento_modelo <- subset(
   entrenamiento_modelo,
@@ -317,3 +326,5 @@ matriz_correlacion <- cor(
 
 print(round(matriz_correlacion, 3))
 
+cat("[Unidades - indice_mes] -> En los meses más recientes tendieron a venderse más bicicletas. Esto coincide con la tendencia ascendente del gráfico.")
+cat("[unidades - unidades_mes_anterior]-> Los meses que siguieron a un mes de ventas altas también tendieron a registrar ventas altas")
