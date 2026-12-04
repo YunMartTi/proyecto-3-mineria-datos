@@ -18,3 +18,14 @@ data.frame(
   filas_duplicadas = sum(duplicated(datos))
 )
 ```
+
+# Elección de fórmula:
+Se compararon dos regresiones lineales mediante validación cronológica con ventana creciente. En los 11 meses validados, el modelo con las ventas del mes anterior obtuvo un MAE de 83,99 bicicletas y un RMSE de 122,75. La fórmula que también incluía el índice del mes obtuvo un MAE de 94,84 y un RMSE de 135,77. Se eligió la fórmula con solo el rezago y se ajustó con los 23 meses utilizables de entrenamiento.
+
+# Particionamiento de los datos:
+
+Elegimos una división cronológica 80/20 porque contamos con 30 observaciones mensuales. Reservamos los últimos seis meses para comparar todos los modelos en el mismo periodo y conservamos 23 observaciones utilizables para el ajuste. Antes de la prueba, comparamos las fórmulas de regresión mediante 11 pronósticos cronológicos dentro del entrenamiento. Reconocemos que seis meses dan una estimación limitada, por lo que mostraremos tanto las métricas globales como el error de cada mes.
+
+# Evaluacion del modelo de regresion lineal
+
+En los seis meses de prueba, la regresión lineal obtuvo un MAE de 196,01 bicicletas y un RMSE de 248,84. El pronóstico basado en las ventas del mes anterior obtuvo un MAE de 110,50 y un RMSE de 137,97. La regresión sobreestimó las ventas en todos los meses evaluados, con el mayor error en enero de 2022. En este periodo, la referencia produjo pronósticos más precisos.

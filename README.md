@@ -4,10 +4,10 @@ Proyecto de consultoría para Grupo Innova S.A. El análisis se desarrolla en RS
 
 ## Abrir el proyecto
 
-1. Clona el repositorio y abre `proyecto-3-mineria-datos.Rproj` en RStudio.
-2. Coloca el archivo `data_process.csv` generado en el Lab 4 dentro de `datos/`.
-3. Instala R Markdown si hace falta con `install.packages("rmarkdown")`.
-4. Abre `informe.Rmd` y selecciona **Knit** para generar el HTML.
+1. Clonar el repositorio y abrir `proyecto-3-mineria-datos.Rproj` en RStudio.
+2. Colocar el archivo `data_process.csv` generado en el Lab 4 dentro de `datos/`.
+3. Instalar R Markdown si hace falta con `install.packages("rmarkdown")`.
+4. Abrir `informe.Rmd` y selecciona **Knit** para generar el HTML.
 
 ## Trabajo en equipo
 
@@ -18,4 +18,3 @@ Proyecto de consultoría para Grupo Innova S.A. El análisis se desarrolla en RS
 | `R/03_evaluacion.R` | Comparación en prueba e interpretación |
 | `informe.Rmd` | Integración del análisis y resultados |
 
-Crea una rama por tarea y usa pull requests para integrar cambios en `main`. El CSV se obtiene del Lab 4 y se guarda localmente en cada equipo.
