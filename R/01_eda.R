@@ -1,38 +1,73 @@
-# PASO 1: Cargar los datos y comprobar sus dimensiones
+
+# ============================================================
+# ANALISIS EXPLORATORIO Y PREPARACION DE DATOS
+# Proyecto III - Mineria de Datos
+# ============================================================
+
+
+# ============================================================
+# PASO 1: CARGAR LOS DATOS Y COMPROBAR SUS DIMENSIONES
+# ============================================================
+
 source("R/01_datos.R")
+
 datos <- cargar_datos()
 
 print(dim(datos))
 
-# PASO 2: Revisar tipos y cardinalidad de los datos
 
-tipos <- vapply(datos, function(columna) class(columna)[1L], character(1)) # Cuenta las columnas por tipo
-table(tipos) # cuántas veces aparece cada clase.
+# ============================================================
+# PASO 2: REVISAR TIPOS Y CARDINALIDAD DE LOS DATOS
+# ============================================================
 
-columnas_clave <- intersect(          # reúne los seis nombres que queremos inspeccionar en un vector.
-  c("id_venta", "numero_orden", "linea_orden", "fecha_orden",
-    "cantidad", "ventas_estimadas"), 
-  names(datos) # Nombres de todas las columnas del CSV
+tipos <- vapply(
+  datos,
+  function(columna) class(columna)[1L],
+  character(1)
 )
 
-data.frame( # construye la tabla del resumen.
+table(tipos)
+
+columnas_clave <- intersect(
+  c(
+    "id_venta",
+    "numero_orden",
+    "linea_orden",
+    "fecha_orden",
+    "cantidad",
+    "ventas_estimadas"
+  ),
+  names(datos)
+)
+
+data.frame(
   columna = columnas_clave,
   tipo = unname(tipos[columnas_clave]),
   valores_distintos = vapply(
     datos[columnas_clave],
-    function(columna) length(unique(columna[!is.na(columna)])),
+    function(columna) {
+      length(unique(columna[!is.na(columna)]))
+    },
     integer(1)
   ),
-  row.names = NULL # deja que R numere las filas de la tabla automáticamente.
+  row.names = NULL
 )
 
 
-# PASO 3: Comprobacion de si hay faltantes y/o duplicados.
+# ============================================================
+# PASO 3: COMPROBAR VALORES FALTANTES Y DUPLICADOS
+# ============================================================
 
-nulos <- colSums(is.na(datos)) # Revisar cada celda y delvuelve cada vez que R encuentre un faltante.
+nulos <- colSums(is.na(datos))
 
 cat("Total de valores faltantes:", sum(nulos), "\n")
-cat("Filas completamente duplicadas:", sum(duplicated(datos)), "\n")
+
+cat(
+  "Filas completamente duplicadas:",
+  sum(duplicated(datos)),
+  "\n"
+)
+
 cat(
   "Combinaciones repetidas de pedido y línea:",
   sum(duplicated(datos[c("numero_orden", "linea_orden")])),
@@ -41,24 +76,34 @@ cat(
 
 sort(nulos[nulos > 0], decreasing = TRUE)
 
-# PASO 4: comprobar cuántos meses con ventas tiene cada categoría para así decidir 
-  #si podemos realizar el pronosticos del proximo mes.
+
+# ============================================================
+# PASO 4: COMPROBAR LA COBERTURA TEMPORAL DE LOS DATOS
+# ============================================================
 
 fecha_orden <- as.Date(
   substr(datos$fecha_orden, 1, 10),
   format = "%Y-%m-%d"
-) # Extrae los valores de las fechas en string y les da formato fecha.
+)
 
-stopifnot(!anyNA(fecha_orden)) # Se detiene si alguna fecha queda sin convertir.
+stopifnot(!anyNA(fecha_orden))
 
 mes_orden <- format(fecha_orden, "%Y-%m")
 
 print(range(fecha_orden))
 print(length(unique(mes_orden)))
 
-# Paso 5: Recupera la categoría del producto
 
-columnas_categoria <- grep("^categoria_", names(datos), value = TRUE) # grep busca los nombres que inician con categoria dentro del vector de texto
+# ============================================================
+# PASO 5: RECUPERAR LA CATEGORIA DEL PRODUCTO
+# ============================================================
+
+columnas_categoria <- grep(
+  "^categoria_",
+  names(datos),
+  value = TRUE
+)
+
 print(columnas_categoria)
 
 indicadores_categoria <- datos[columnas_categoria]
@@ -69,12 +114,18 @@ stopifnot(
   all(rowSums(indicadores_categoria) == 1)
 )
 
-# Recuperamos la categoría de cada linea de pedido
-
 posicion_categoria <- max.col(as.matrix(indicadores_categoria))
-categoria <- sub("^categoria_", "", columnas_categoria[posicion_categoria]) 
 
-# Paso 6: revisar la cobertura mensual por categoria.
+categoria <- sub(
+  "^categoria_",
+  "",
+  columnas_categoria[posicion_categoria]
+)
+
+
+# ============================================================
+# PASO 6: REVISAR LA COBERTURA MENSUAL POR CATEGORIA
+# ============================================================
 
 meses_calendario <- format(
   seq(
@@ -92,147 +143,235 @@ lineas_por_mes <- table(
 
 print(lineas_por_mes)
 
-print(data.frame(
-  categoria = colnames(lineas_por_mes),
-  meses_con_ventas = colSums(lineas_por_mes > 0),
-  meses_sin_registros = colSums(lineas_por_mes == 0),
-  row.names = NULL
-))
+print(
+  data.frame(
+    categoria = colnames(lineas_por_mes),
+    meses_con_ventas = colSums(lineas_por_mes > 0),
+    meses_sin_registros = colSums(lineas_por_mes == 0),
+    row.names = NULL
+  )
+)
 
-# Segun la tabla, la categoría Bikes es la categoría con mejor cobertura para el pronóstico, ya 
-# que, tiene registros en los 30 meses consecutivos. 
-# Guiandonos por el resultado anterior plantearemos la pregunta "¿cuántas bicicletas se venderán el próximo mes?"
+# Segun la tabla, Bikes es la categoria con mejor cobertura
+# para el pronostico, ya que tiene registros en los 30 meses
+# consecutivos.
+#
+# Pregunta del proyecto:
+# ¿Cuantas bicicletas se venderan el proximo mes?
 
-# PASO 7: construir la serie mensual de bicicletas
 
-# 1. Recupera la cantidad original
+# ============================================================
+# PASO 7: CONSTRUIR LA SERIE MENSUAL DE BICICLETAS
+# ============================================================
 
-ventas_originales <- read.csv(file.path("datos", "fact_sales.csv")) # para recuperar cuántas bicicletas se vendieron 
-  #realmente en cada línea de pedido. El Lab 4 había estandarizado la columna cantidad en data_process.csv
+# Recuperar la cantidad original de unidades vendidas.
+# La columna cantidad de data_process.csv fue estandarizada
+# durante el Laboratorio 4.
+
+ventas_originales <- read.csv(
+  file.path("datos", "fact_sales.csv")
+)
 
 stopifnot(
   !anyNA(ventas_originales$sales_id),
   anyDuplicated(ventas_originales$sales_id) == 0
 )
 
-# Match
-posicion_venta <- match(datos$id_venta, ventas_originales$sales_id)
+# Relacionar los registros procesados con las ventas originales.
+
+posicion_venta <- match(
+  datos$id_venta,
+  ventas_originales$sales_id
+)
+
 stopifnot(!anyNA(posicion_venta))
 
-# Proceso de recuperación de la cantidad original.
-
 cantidad_original <- ventas_originales$ORDER_QUANTITY[posicion_venta]
+
 stopifnot(!anyNA(cantidad_original))
 
 print(table(cantidad_original))
 
-# 2. Suma las unidades de bicicletas por mes
+
+# Sumar las unidades originales de bicicletas por mes.
 
 es_bicicleta <- categoria == "Bikes"
 
-ventas_mensuales_bikes <- aggregate( # aggregate() agrupa las líneas por mes y suma sus unidades originales.
+ventas_mensuales_bikes <- aggregate(
   unidades ~ mes,
   data = data.frame(
     mes = mes_orden[es_bicicleta],
     unidades = cantidad_original[es_bicicleta]
   ),
-  FUN = sum # le indica a aggregate() que sume los valores de cada grupo.
+  FUN = sum
 )
 
 print(ventas_mensuales_bikes)
-cat("30 observaciones consecutivas, de enero de 2020 a junio de 2022, las cuales suben de 184 a 1.157 unidades") 
 
-# PASO 8: Grafica la serie mensual
+cat(
+  "30 observaciones consecutivas, de enero de 2020 a junio de 2022."
+)
+
+
+# ============================================================
+# PASO 8: GRAFICAR Y EXPORTAR LA SERIE MENSUAL
+# ============================================================
 
 ventas_mensuales_bikes$fecha_mes <- as.Date(
   paste0(ventas_mensuales_bikes$mes, "-01")
 )
 
-# Aumentar el margen inferior para las etiquetas verticales
-margen_original <- par("mar")
-par(mar = c(7, 4, 4, 2) + 0.1)
+# Crear la carpeta de figuras si no existe.
 
-plot(
-  unidades ~ fecha_mes,
-  data = ventas_mensuales_bikes,
-  type = "o",
-  col = "steelblue",
-  xaxt = "n",
-  xlab = "",
-  ylab = "Bicicletas vendidas",
-  main = "Ventas mensuales de bicicletas"
+dir.create(
+  file.path("resultados", "figuras"),
+  recursive = TRUE,
+  showWarnings = FALSE
 )
 
-axis.Date(
-  side = 1,
-  x = ventas_mensuales_bikes$fecha_mes,
-  at = ventas_mensuales_bikes$fecha_mes,
-  format = "%Y-%m",
-  las = 2,
-  cex.axis = 0.75
+# Funcion para generar el grafico de evolucion mensual.
+
+graficar_evolucion_mensual <- function() {
+  
+  margen_original <- par("mar")
+  
+  par(mar = c(7, 4, 4, 2) + 0.1)
+  
+  plot(
+    unidades ~ fecha_mes,
+    data = ventas_mensuales_bikes,
+    type = "o",
+    col = "steelblue",
+    xaxt = "n",
+    xlab = "",
+    ylab = "Bicicletas vendidas",
+    main = "Ventas mensuales de bicicletas"
+  )
+  
+  axis.Date(
+    side = 1,
+    x = ventas_mensuales_bikes$fecha_mes,
+    at = ventas_mensuales_bikes$fecha_mes,
+    format = "%Y-%m",
+    las = 2,
+    cex.axis = 0.75
+  )
+  
+  mtext("Mes", side = 1, line = 5)
+  
+  par(mar = margen_original)
+}
+
+# Exportar el grafico.
+
+png(
+  filename = file.path(
+    "resultados", "figuras", "evolucion_mensual.png"
+  ),
+  width = 1800,
+  height = 1000,
+  res = 180
 )
 
-mtext("Mes", side = 1, line = 5)
-par(mar = margen_original)
+graficar_evolucion_mensual()
 
-# PASO 9: Dividir la serie por porcentaje en orden cronológico
+dev.off()
+
+# Mostrar el grafico en RStudio.
+
+graficar_evolucion_mensual()
+
+cat("\nGrafico de evolucion mensual exportado correctamente.\n")
+
+
+# ============================================================
+# PASO 9: DIVIDIR LA SERIE EN ENTRENAMIENTO Y PRUEBA
+# ============================================================
 
 serie_ordenada <- ventas_mensuales_bikes[
   order(ventas_mensuales_bikes$fecha_mes),
 ]
 
 proporcion_entrenamiento <- 0.80
+
 n_meses <- nrow(serie_ordenada)
-n_entrenamiento <- floor(proporcion_entrenamiento * n_meses)
 
-indices_entrenamiento <- seq_len(n_entrenamiento) # Generar los índices (del 1 al 24)
+n_entrenamiento <- floor(
+  proporcion_entrenamiento * n_meses
+)
 
-entrenamiento <- serie_ordenada[indices_entrenamiento, ]
-prueba <- serie_ordenada[-indices_entrenamiento, ] #Excluir los meses de prueba
+indices_entrenamiento <- seq_len(n_entrenamiento)
 
-# Verificar la cantidad de meses y el rango de cada conjunto
+entrenamiento <- serie_ordenada[
+  indices_entrenamiento,
+]
 
-cat("Meses de entrenamiento:", nrow(entrenamiento), "\n")
+prueba <- serie_ordenada[
+  -indices_entrenamiento,
+]
+
+cat(
+  "Meses de entrenamiento:",
+  nrow(entrenamiento),
+  "\n"
+)
+
 print(range(entrenamiento$fecha_mes))
 
-cat("Meses de prueba:", nrow(prueba), "\n")
+cat(
+  "Meses de prueba:",
+  nrow(prueba),
+  "\n"
+)
+
 print(range(prueba$fecha_mes))
 
-############################ PASO 10: Identificación y análisis de valores atípicos ############################
 
-# 1. Calcular los cuartiles y límites mediante el rango intercuartílico (IQR)
-# Se utiliza únicamente el conjunto de entrenamiento.
+# ============================================================
+# PASO 10: IDENTIFICACION Y ANALISIS DE VALORES ATIPICOS
+# ============================================================
 
-q1 <- unname(quantile(
-  entrenamiento$unidades,
-  probs = 0.25,
-  na.rm = TRUE,
-  type = 7
-))
+# Calcular cuartiles y limites mediante IQR.
+# Se utiliza unicamente el conjunto de entrenamiento.
 
-q3 <- unname(quantile(
-  entrenamiento$unidades,
-  probs = 0.75,
-  na.rm = TRUE,
-  type = 7
-))
+q1 <- unname(
+  quantile(
+    entrenamiento$unidades,
+    probs = 0.25,
+    na.rm = TRUE,
+    type = 7
+  )
+)
+
+q3 <- unname(
+  quantile(
+    entrenamiento$unidades,
+    probs = 0.75,
+    na.rm = TRUE,
+    type = 7
+  )
+)
 
 rango_intercuartilico <- q3 - q1
 
 limite_inferior <- q1 - 1.5 * rango_intercuartilico
+
 limite_superior <- q3 + 1.5 * rango_intercuartilico
 
-cat("\n--- LÍMITES DEL RANGO INTERCUARTÍLICO ---\n")
+cat("\n--- LIMITES DEL RANGO INTERCUARTILICO ---\n")
 
-print(data.frame(
-  Q1 = q1,
-  Q3 = q3,
-  Rango_IQR = rango_intercuartilico,
-  Limite_inferior = limite_inferior,
-  Limite_superior = limite_superior
-))
+print(
+  data.frame(
+    Q1 = q1,
+    Q3 = q3,
+    Rango_IQR = rango_intercuartilico,
+    Limite_inferior = limite_inferior,
+    Limite_superior = limite_superior
+  )
+)
 
-# 2. Identificar los meses que presentan valores atípicos.
+
+# Identificar los meses que presentan valores atipicos.
 
 meses_atipicos <- subset(
   entrenamiento,
@@ -240,12 +379,12 @@ meses_atipicos <- subset(
   select = c(mes, unidades)
 )
 
-cat("\n--- MESES IDENTIFICADOS COMO ATÍPICOS ---\n")
+cat("\n--- MESES IDENTIFICADOS COMO ATIPICOS ---\n")
 
 print(meses_atipicos, row.names = FALSE)
 
-# 3. Construir el boxplot utilizando exactamente los mismos
-# cuartiles y límites calculados mediante el método IQR.
+
+# Construir los datos del boxplot con los mismos limites IQR.
 
 datos_boxplot <- entrenamiento$unidades
 
@@ -278,23 +417,55 @@ rownames(estadisticas_boxplot) <- c(
   "Superior"
 )
 
-bxp(
-  list(
-    stats = estadisticas_boxplot,
-    n = length(datos_boxplot),
-    conf = matrix(c(NA_real_, NA_real_), ncol = 1),
-    out = valores_atipicos,
-    group = rep(1, length(valores_atipicos)),
-    names = "Entrenamiento"
+
+# Funcion para generar el boxplot de valores atipicos.
+
+graficar_valores_atipicos <- function() {
+  
+  bxp(
+    list(
+      stats = estadisticas_boxplot,
+      n = length(datos_boxplot),
+      conf = matrix(
+        c(NA_real_, NA_real_),
+        ncol = 1
+      ),
+      out = valores_atipicos,
+      group = rep(1, length(valores_atipicos)),
+      names = "Entrenamiento"
+    ),
+    col = "lightblue",
+    ylab = "Bicicletas vendidas",
+    main = "Valores atipicos en las ventas mensuales de bicicletas",
+    pch = 19,
+    cex = 1.1
+  )
+}
+
+
+# Exportar el boxplot.
+
+png(
+  filename = file.path(
+    "resultados", "figuras", "valores_atipicos.png"
   ),
-  col = "lightblue",
-  ylab = "Bicicletas vendidas",
-  main = "Valores atípicos en las ventas mensuales de bicicletas",
-  pch = 19,
-  cex = 1.1
+  width = 1400,
+  height = 1000,
+  res = 180
 )
 
-# 4. Revisar las líneas de pedido detrás de los meses identificados.
+graficar_valores_atipicos()
+
+dev.off()
+
+# Mostrar el boxplot en RStudio.
+
+graficar_valores_atipicos()
+
+cat("\nGrafico de valores atipicos exportado correctamente.\n")
+
+
+# Revisar las lineas de pedido detras de los meses atipicos.
 
 seleccion <- es_bicicleta & mes_orden %in% meses_atipicos$mes
 
@@ -305,13 +476,15 @@ detalle_atipicos <- data.frame(
   unidades = cantidad_original[seleccion]
 )
 
-# 5. Resumir las unidades, líneas, pedidos y días con ventas por mes.
+
+# Resumir unidades, lineas, pedidos y dias con ventas.
 
 resumen_atipicos <- do.call(
   rbind,
   lapply(
     split(detalle_atipicos, detalle_atipicos$mes),
     function(mes) {
+      
       data.frame(
         mes = mes$mes[1],
         unidades = sum(mes$unidades),
@@ -328,18 +501,22 @@ resumen_atipicos <- do.call(
   )
 )
 
-cat("\n--- DETALLE DE LOS MESES ATÍPICOS ---\n")
+cat("\n--- DETALLE DE LOS MESES ATIPICOS ---\n")
 
 print(resumen_atipicos, row.names = FALSE)
 
-# 6. Examinar los cinco días con mayor cantidad de unidades vendidas
-# durante diciembre de 2021.
+
+# Examinar los cinco dias con mayor cantidad de unidades
+# vendidas durante diciembre de 2021.
 
 if ("2021-12" %in% detalle_atipicos$mes) {
   
   ventas_diarias_diciembre <- aggregate(
     unidades ~ fecha,
-    data = subset(detalle_atipicos, mes == "2021-12"),
+    data = subset(
+      detalle_atipicos,
+      mes == "2021-12"
+    ),
     FUN = sum
   )
   
@@ -350,20 +527,22 @@ if ("2021-12" %in% detalle_atipicos$mes) {
     ),
   ]
   
-  cat("\n--- CINCO DÍAS CON MAYORES VENTAS EN DICIEMBRE ---\n")
+  cat("\n--- CINCO DIAS CON MAYORES VENTAS EN DICIEMBRE ---\n")
   
   print(head(ventas_diarias_diciembre, 5))
 }
 
-# Interpretación:
-# Los valores identificados como atípicos corresponden a meses
-# con actividad comercial y cantidades válidas.
+# Interpretacion:
+# Los valores identificados como atipicos corresponden a meses
+# con actividad comercial y cantidades validas.
 # Por lo tanto, se conservan en el conjunto de datos.
 
 
-############################ PASO 11: Preparación de predictores y análisis de correlación ############################
+# ============================================================
+# PASO 11: PREPARACION DE PREDICTORES Y CORRELACION
+# ============================================================
 
-# 1. Crear las variables predictoras.
+# Crear las variables predictoras.
 
 datos_modelo <- serie_ordenada
 
@@ -376,17 +555,32 @@ datos_modelo$unidades_mes_anterior <- c(
 
 cat("\n--- PRIMERAS OBSERVACIONES DEL MODELO ---\n")
 
-print(head(datos_modelo[
-  c("mes", "unidades", "indice_mes", "unidades_mes_anterior")
-]))
+print(
+  head(
+    datos_modelo[
+      c(
+        "mes",
+        "unidades",
+        "indice_mes",
+        "unidades_mes_anterior"
+      )
+    ]
+  )
+)
 
-# 2. Aplicar la división temporal a la tabla de modelado.
 
-entrenamiento_modelo <- datos_modelo[indices_entrenamiento, ]
+# Aplicar la division temporal a la tabla de modelado.
 
-prueba_modelo <- datos_modelo[-indices_entrenamiento, ]
+entrenamiento_modelo <- datos_modelo[
+  indices_entrenamiento,
+]
 
-# Eliminar del entrenamiento el primer mes porque no tiene rezago.
+prueba_modelo <- datos_modelo[
+  -indices_entrenamiento,
+]
+
+
+# Eliminar el primer mes del entrenamiento porque no tiene rezago.
 
 entrenamiento_modelo <- subset(
   entrenamiento_modelo,
@@ -409,12 +603,17 @@ cat("\n--- OBSERVACIONES DEL CONJUNTO DE PRUEBA ---\n")
 
 print(
   prueba_modelo[
-    c("mes", "unidades", "unidades_mes_anterior")
+    c(
+      "mes",
+      "unidades",
+      "unidades_mes_anterior"
+    )
   ]
 )
 
-# 3. Calcular la correlación de Pearson entre las variables.
-# Se utilizan únicamente las observaciones del entrenamiento.
+
+# Calcular la correlacion de Pearson entre las variables.
+# Se utilizan unicamente las observaciones del entrenamiento.
 
 variables_correlacion <- c(
   "unidades",
@@ -428,16 +627,23 @@ matriz_correlacion <- cor(
   use = "complete.obs"
 )
 
-cat("\n--- MATRIZ DE CORRELACIÓN DE PEARSON ---\n")
+cat("\n--- MATRIZ DE CORRELACION DE PEARSON ---\n")
 
 print(round(matriz_correlacion, 3))
 
 cat(
-  "\nInterpretación: las unidades vendidas presentan una asociación ",
-  "positiva con el índice mensual y con las unidades del mes anterior.\n"
+  "\nInterpretacion: las unidades vendidas presentan una asociacion ",
+  "positiva con el indice mensual y con las unidades del mes anterior.\n"
 )
 
 cat(
-  "También existe una correlación elevada entre los dos predictores, ",
-  "por lo que esta relación debe considerarse al interpretar los modelos.\n"
+  "Tambien existe una correlacion elevada entre los dos predictores, ",
+  "por lo que esta relacion debe considerarse al interpretar los modelos.\n"
 )
+
+
+# ============================================================
+# FIN DEL ANALISIS EXPLORATORIO
+# ============================================================
+
+cat("\nAnalisis exploratorio y preparacion de datos finalizados.\n")

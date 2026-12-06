@@ -1,4 +1,4 @@
-"","MAE","ECM","RMSE","R2"
+"metodo","MAE","ECM","RMSE","R2"
 "regresion_lineal",196.01,61921.72,248.84,-1.88
 "arbol_regresion",136.5,28729.5,169.5,-0.34
 "referencia_mes_anterior",110.5,19035.5,137.97,0.11

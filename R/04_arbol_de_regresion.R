@@ -1,11 +1,17 @@
 
-# Cargar las librerias si se ocupa
+# ============================================================
+# ARBOL DE REGRESION
+# Proyecto III - Mineria de Datos
+# ============================================================
 
+# Cargar las librerias necesarias
 library(rpart)
 library(rpart.plot)
 
 
-# Comprobar que se ejecuto el analisis exploratorio
+# ============================================================
+# 1. COMPROBACIONES INICIALES
+# ============================================================
 
 objetos_necesarios <- c("entrenamiento_modelo", "prueba_modelo")
 
@@ -45,7 +51,8 @@ if (nrow(entrenamiento_modelo) < 13) {
   stop("Se necesitan al menos 13 meses utilizables para la validacion cronologica.")
 }
 
-cat("\nCantidad de meses utilizables para entrenar:", nrow(entrenamiento_modelo), "\n")
+cat("\nCantidad de meses utilizables para entrenar:",
+    nrow(entrenamiento_modelo), "\n")
 cat("Cantidad de meses para prueba:", nrow(prueba_modelo), "\n")
 
 if (nrow(entrenamiento_modelo) != 23 || nrow(prueba_modelo) != 6) {
@@ -56,12 +63,14 @@ if (nrow(entrenamiento_modelo) != 23 || nrow(prueba_modelo) != 6) {
 }
 
 
+# ============================================================
+# 2. DEFINICION DE FORMULAS Y CONFIGURACIONES
+# ============================================================
+
 formulas_arbol <- list(
   solo_rezago = unidades ~ unidades_mes_anterior,
   rezago_e_indice = unidades ~ unidades_mes_anterior + indice_mes
 )
-
-# Definir las configuraciones de profundidad
 
 profundidades <- c(1, 2, 3)
 
@@ -74,7 +83,9 @@ configuraciones <- expand.grid(
 configuraciones$cp <- 0.001
 
 
-# Validacion cronologica con ventanas expansivas
+# ============================================================
+# 3. VALIDACION CRONOLOGICA CON VENTANAS EXPANSIVAS
+# ============================================================
 
 n_inicial <- 12
 
@@ -91,13 +102,9 @@ resultados_validacion <- lapply(seq_len(nrow(configuraciones)), function(i) {
   
   errores <- vapply(filas_validacion, function(fila) {
     
-    # Historial disponible hasta el mes anterior
     historial <- entrenamiento_modelo[seq_len(fila - 1), ]
-    
-    # Mes que se desea pronosticar
     mes_siguiente <- entrenamiento_modelo[fila, , drop = FALSE]
     
-    # Ajustar el arbol con la configuracion actual
     modelo <- rpart(
       formula = formulas_arbol[[nombre_formula]],
       data = historial,
@@ -111,10 +118,8 @@ resultados_validacion <- lapply(seq_len(nrow(configuraciones)), function(i) {
       )
     )
     
-    # Obtener el pronostico del siguiente mes
     pronostico <- predict(modelo, newdata = mes_siguiente)
     
-    # Error: valor real menos pronostico
     mes_siguiente$unidades - as.numeric(pronostico)
     
   }, numeric(1))
@@ -131,7 +136,6 @@ resultados_validacion <- lapply(seq_len(nrow(configuraciones)), function(i) {
 
 tabla_validacion_arbol <- do.call(rbind, resultados_validacion)
 
-# Ordenar por MAE; en caso de empate, utilizar RMSE como segundo criterio
 tabla_validacion_arbol <- tabla_validacion_arbol[
   order(tabla_validacion_arbol$MAE, tabla_validacion_arbol$RMSE),
 ]
@@ -142,7 +146,9 @@ cat("\nRESULTADOS DE LA VALIDACION CRONOLOGICA\n")
 print(tabla_validacion_arbol, row.names = FALSE)
 
 
-# Seleccionar la mejor configuracion
+# ============================================================
+# 4. SELECCION DE LA MEJOR CONFIGURACION
+# ============================================================
 
 mejor_configuracion <- tabla_validacion_arbol[1, ]
 
@@ -156,7 +162,9 @@ cat(
 )
 
 
-# Ajustar el arbol definitivo con los 23 meses de entrenamiento
+# ============================================================
+# 5. ENTRENAMIENTO DEL MODELO DEFINITIVO
+# ============================================================
 
 modelo_arbol_final <- rpart(
   formula = formulas_arbol[[mejor_configuracion$formula]],
@@ -175,7 +183,43 @@ cat("\nMODELO DE ARBOL DE REGRESION DEFINITIVO\n")
 print(modelo_arbol_final)
 
 
-# Visualizar el arbol y sus reglas de decision
+# ============================================================
+# 6. EXPORTAR EL MODELO ENTRENADO
+# ============================================================
+
+dir.create(
+  file.path("resultados", "modelos"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+saveRDS(
+  modelo_arbol_final,
+  file.path("resultados", "modelos", "modelo_arbol.rds")
+)
+
+cat("\nModelo de arbol guardado correctamente.\n")
+
+
+# ============================================================
+# 7. VISUALIZAR Y EXPORTAR EL ARBOL DE REGRESION
+# ============================================================
+
+dir.create(
+  file.path("resultados", "figuras"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+# Guardar la figura en PNG
+png(
+  filename = file.path(
+    "resultados", "figuras", "arbol_regresion.png"
+  ),
+  width = 1800,
+  height = 1200,
+  res = 180
+)
 
 rpart.plot(
   modelo_arbol_final,
@@ -185,11 +229,26 @@ rpart.plot(
   main = "Arbol de regresion - Ventas mensuales de Bikes"
 )
 
+dev.off()
+
+# Mostrar nuevamente la figura en el dispositivo activo
+rpart.plot(
+  modelo_arbol_final,
+  type = 2,
+  extra = 101,
+  fallen.leaves = TRUE,
+  main = "Arbol de regresion - Ventas mensuales de Bikes"
+)
+
+cat("\nFigura del arbol exportada correctamente.\n")
+
 cat("\nREGLAS Y ESTRUCTURA DEL ARBOL\n")
 print(modelo_arbol_final)
 
 
-# Obtener la importancia de las variables
+# ============================================================
+# 8. IMPORTANCIA DE LAS VARIABLES
+# ============================================================
 
 importancia_arbol <- modelo_arbol_final$variable.importance
 
@@ -197,7 +256,15 @@ cat("\nIMPORTANCIA DE LAS VARIABLES\n")
 
 if (is.null(importancia_arbol) || length(importancia_arbol) == 0) {
   
-  cat("El arbol no genero divisiones; no hay importancia de variables que mostrar.\n")
+  cat(
+    "El arbol no genero divisiones; ",
+    "no hay importancia de variables que mostrar.\n"
+  )
+  
+  tabla_importancia <- data.frame(
+    variable = character(),
+    importancia = numeric()
+  )
   
 } else {
   
@@ -211,6 +278,16 @@ if (is.null(importancia_arbol) || length(importancia_arbol) == 0) {
   
   print(tabla_importancia, row.names = FALSE)
   
+  # Exportar grafico de importancia
+  png(
+    filename = file.path(
+      "resultados", "figuras", "importancia_variables.png"
+    ),
+    width = 1400,
+    height = 1000,
+    res = 180
+  )
+  
   barplot(
     importancia_arbol,
     main = "Importancia de las variables - Arbol de regresion",
@@ -220,10 +297,49 @@ if (is.null(importancia_arbol) || length(importancia_arbol) == 0) {
     border = "black",
     las = 2
   )
+  
+  dev.off()
+  
+  # Mostrar el grafico en el dispositivo activo
+  barplot(
+    importancia_arbol,
+    main = "Importancia de las variables - Arbol de regresion",
+    xlab = "Variables",
+    ylab = "Importancia",
+    col = "skyblue",
+    border = "black",
+    las = 2
+  )
+  
+  cat("\nFigura de importancia exportada correctamente.\n")
 }
 
 
-# Generar las predicciones para los seis meses de prueba
+# ============================================================
+# 9. EXPORTAR TABLA DE IMPORTANCIA
+# ============================================================
+
+dir.create(
+  file.path("resultados", "tablas"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+write.csv(
+  tabla_importancia,
+  file = file.path(
+    "resultados", "tablas", "importancia_variables.csv"
+  ),
+  row.names = FALSE,
+  fileEncoding = "UTF-8"
+)
+
+cat("\nTabla de importancia exportada correctamente.\n")
+
+
+# ============================================================
+# 10. PREDICCIONES PARA LOS SEIS MESES DE PRUEBA
+# ============================================================
 
 prediccion_arbol <- predict(
   modelo_arbol_final,
@@ -238,6 +354,7 @@ evaluacion_arbol_mensual <- data.frame(
 )
 
 cat("\nPREDICCIONES DEL ARBOL EN LOS MESES DE PRUEBA\n")
+
 print(
   transform(
     evaluacion_arbol_mensual,
@@ -248,8 +365,9 @@ print(
 )
 
 
-# Calcular las metricas del arbol en el conjunto de prueba
-
+# ============================================================
+# 11. METRICAS DEL ARBOL EN EL CONJUNTO DE PRUEBA
+# ============================================================
 
 errores_arbol <- prueba_modelo$unidades - as.numeric(prediccion_arbol)
 
@@ -266,3 +384,4 @@ metricas_arbol_prueba <- c(
 cat("\nMETRICAS DEL ARBOL EN PRUEBA\n")
 print(round(metricas_arbol_prueba, 2))
 
+cat("\nProceso del arbol de regresion finalizado correctamente.\n")

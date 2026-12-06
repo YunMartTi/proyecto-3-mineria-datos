@@ -45,3 +45,17 @@ modelo_lineal_final <- lm(
 cat("Meses usados en el ajuste final:", nobs(modelo_lineal_final), "\n")
 print(coef(modelo_lineal_final))
 
+# Guardar el modelo final de regresión lineal
+
+dir.create(
+  file.path("resultados", "modelos"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+saveRDS(
+  modelo_lineal_final,
+  file.path("resultados", "modelos", "modelo_lineal.rds")
+)
+
+cat("Modelo de regresión lineal guardado correctamente.\n")

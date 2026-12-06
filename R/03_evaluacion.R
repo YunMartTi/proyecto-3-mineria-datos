@@ -194,3 +194,102 @@ cat(
   "utilizando el valor real del mes anterior como predictor.\n",
   sep = ""
 )
+
+
+# PASO 9: Exportar los resultados de la evaluación
+
+# Crear la carpeta de destino si no existe
+
+dir.create(
+  file.path("resultados", "tablas"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+# 1. Guardar la comparación general de los tres métodos
+
+write.csv(
+  data.frame(
+    metodo = rownames(comparacion_final),
+    comparacion_final,
+    row.names = NULL,
+    check.names = FALSE
+  ),
+  file.path("resultados", "tablas", "comparacion_modelos.csv"),
+  row.names = FALSE,
+  fileEncoding = "UTF-8"
+)
+
+# 2. Guardar las predicciones y errores mensuales sin redondear
+
+write.csv(
+  evaluacion_mensual,
+  file.path("resultados", "tablas", "predicciones_modelos.csv"),
+  row.names = FALSE,
+  fileEncoding = "UTF-8"
+)
+
+# 3. Guardar las métricas de evaluación con su precisión completa
+
+write.csv(
+  data.frame(
+    metodo = rownames(metricas_prueba),
+    as.data.frame(metricas_prueba),
+    row.names = NULL,
+    check.names = FALSE
+  ),
+  file.path("resultados", "tablas", "metricas_evaluacion.csv"),
+  row.names = FALSE,
+  fileEncoding = "UTF-8"
+)
+
+cat("\n--- EXPORTACIÓN DE RESULTADOS ---\n")
+cat("Comparación de modelos guardada correctamente.\n")
+cat("Predicciones mensuales guardadas correctamente.\n")
+cat("Métricas de evaluación guardadas correctamente.\n")
+cat("Ubicación: resultados/tablas/\n")
+
+
+# ============================================================
+# EXPORTAR GRAFICO DE COMPARACION MAE
+# ============================================================
+
+ruta_figuras <- file.path("resultados", "figuras")
+
+dir.create(
+  ruta_figuras,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+png(
+  filename = file.path(ruta_figuras, "comparacion_mae.png"),
+  width = 1200,
+  height = 800,
+  res = 150
+)
+
+par(mar = c(7, 5, 4, 2))
+
+barplot(
+  comparacion_final[
+    c("regresion_lineal", "arbol_regresion", "referencia_mes_anterior"),
+    "MAE"
+  ],
+  names.arg = c(
+    "Regresion lineal",
+    "Arbol de regresion",
+    "Referencia"
+  ),
+  col = c("#3B82F6", "#14B8A6", "#F59E0B"),
+  main = "Comparacion del error absoluto medio (MAE)",
+  ylab = "MAE (unidades)",
+  xlab = "",
+  las = 1,
+  cex.names = 1.1,
+  cex.main = 1.3,
+  ylim = c(
+    0,
+    max(comparacion_final[, "MAE"]) * 1.2
+  )
+)
