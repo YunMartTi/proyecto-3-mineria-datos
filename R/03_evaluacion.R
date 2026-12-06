@@ -293,3 +293,8 @@ barplot(
     max(comparacion_final[, "MAE"]) * 1.2
   )
 )
+
+# IMPORTANTE: cerrar el dispositivo para guardar el PNG
+dev.off()
+
+cat("Grafico comparacion_mae.png exportado correctamente.\n")
