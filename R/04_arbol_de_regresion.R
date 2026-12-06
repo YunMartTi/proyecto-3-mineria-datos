@@ -1,9 +1,6 @@
 
 # Cargar las librerias si se ocupa
 
-install.packages('rpart')
-install.packages('rpart.plot')
-
 library(rpart)
 library(rpart.plot)
 

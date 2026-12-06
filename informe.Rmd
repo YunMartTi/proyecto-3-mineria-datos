@@ -1,31 +1,927 @@
 ---
 title: "Proyecto 3 de Minería de Datos"
-output: html_document
+subtitle: "Análisis y pronóstico de ventas mensuales de bicicletas"
+author: "Grupo Innova S.A. · ISW-911 Minería de Datos"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output:
+  html_document:
+    self_contained: true
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: true
+    theme: flatly
+    highlight: tango
+    code_folding: hide
+    code_download: true
+    df_print: kable
+    fig_caption: true
 ---
 
-## Fase I. Diagnóstico inicial
+```{css estilos, echo=FALSE}
+/* ===================== PALETA Y BASE ===================== */
+:root {
+  --navy: #0f2742;
+  --blue: #1f5f8b;
+  --teal: #12a3a0;
+  --gold: #f2b134;
+  --red:  #d6455d;
+  --ink: #243447;
+  --muted: #64748b;
+  --line: #e1e8f0;
+  --paper: #ffffff;
+  --wash: #eef3f8;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: radial-gradient(circle at top left, #e3edf7 0%, var(--wash) 45%, #e9f1f6 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
 
-El conjunto procesado en el Lab 4 contiene una fila por línea de pedido.
+/* ===================== CONTENEDOR ===================== */
+.main-container {
+  max-width: 1180px;
+  background: var(--paper);
+  margin: 36px auto 60px;
+  padding: 0 64px 64px;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(15, 39, 66, .14);
+  overflow: hidden;
+}
 
-```{r}
-source(file.path("R", "01_datos.R"))
-datos <- cargar_datos()
+/* ===================== PORTADA ===================== */
+#header {
+  position: relative;
+  margin: 0 -64px 44px;
+  padding: 64px 64px 52px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(18,163,160,.55) 0, transparent 38%),
+    radial-gradient(circle at 10% 110%, rgba(242,177,52,.28) 0, transparent 35%),
+    linear-gradient(130deg, var(--navy) 0%, #174a74 60%, var(--blue) 100%);
+}
+#header::before {
+  content: "GRUPO INNOVA S.A.  ·  CIENCIA DE DATOS";
+  display: block;
+  font-size: .72em;
+  letter-spacing: .22em;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 18px;
+}
+#header::after {
+  content: "";
+  position: absolute; left: 64px; bottom: 0;
+  width: 120px; height: 5px;
+  background: var(--gold);
+  border-radius: 5px 5px 0 0;
+}
+#header h1.title {
+  color: #fff; font-weight: 800; font-size: 2.6em;
+  line-height: 1.15; margin: 0 0 14px; border: none; padding: 0;
+}
+#header h3.subtitle, #header .subtitle {
+  color: #d9e8f5; font-weight: 400; font-size: 1.3em; margin: 0 0 22px;
+}
+#header .author, #header .date {
+  color: #bcd2e6; font-size: .95em; margin: 2px 0;
+}
+#header .author { font-weight: 600; }
 
-data.frame(
+/* ===================== TITULOS ===================== */
+h1, h2, h3, h4 { color: var(--navy); font-weight: 750; line-height: 1.3; }
+h1:not(.title) {
+  margin-top: 64px; padding: 14px 20px;
+  font-size: 1.75em;
+  background: linear-gradient(90deg, #eaf4f8, #ffffff);
+  border-left: 6px solid var(--teal);
+  border-radius: 0 10px 10px 0;
+}
+h2 {
+  margin-top: 40px; padding-bottom: 8px; font-size: 1.35em;
+  border-bottom: 2px solid var(--line);
+  position: relative;
+}
+h2::after {
+  content: ""; position: absolute; left: 0; bottom: -2px;
+  width: 70px; height: 2px; background: var(--teal);
+}
+h3 { margin-top: 28px; color: var(--blue); font-size: 1.12em; }
+.header-section-number { color: var(--teal); margin-right: 6px; }
+
+p { margin: 0 0 16px; text-align: justify; hyphens: auto; }
+li { margin-bottom: 6px; }
+a { color: var(--blue); }
+strong { color: var(--navy); }
+
+/* ===================== TABLA DE CONTENIDO ===================== */
+#TOC.tocify, .tocify {
+  border: none !important; border-radius: 12px !important;
+  box-shadow: 0 6px 22px rgba(15,39,66,.10);
+  background: #fff;
+}
+.tocify .list-group-item {
+  border: none !important; font-size: .9em; color: var(--navy);
+  padding: 8px 14px;
+}
+.tocify .list-group-item:hover { background: #f1f8fa; }
+.list-group-item.active, .list-group-item.active:hover, .list-group-item.active:focus {
+  background: linear-gradient(90deg, var(--teal), #0e8a88) !important;
+  border: none !important; color: #fff !important; font-weight: 600;
+}
+
+/* ===================== TABLAS ===================== */
+table {
+  width: 100% !important; margin: 18px 0 30px !important;
+  border-collapse: separate !important; border-spacing: 0;
+  font-size: .93em;
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15,39,66,.06);
+}
+table caption {
+  caption-side: top; text-align: left; padding: 0 2px 10px;
+  color: var(--blue); font-weight: 700; font-size: .98em;
+}
+table thead th {
+  background: linear-gradient(180deg, var(--navy), #183a5c) !important;
+  color: #fff !important; font-weight: 600; text-align: center;
+  padding: 12px 14px; border: none !important;
+  text-transform: none; letter-spacing: .01em;
+}
+table tbody td {
+  padding: 10px 14px; border: none !important;
+  border-top: 1px solid var(--line) !important;
+}
+table tbody tr:nth-child(even) { background: #f5f9fc; }
+table tbody tr:hover { background: #e8f4f6; transition: background .15s; }
+table td:first-child { font-weight: 600; color: var(--navy); }
+
+/* ===================== CODIGO ===================== */
+pre {
+  background: #f6f9fc; border: 1px solid var(--line);
+  border-left: 4px solid var(--blue); border-radius: 8px;
+  padding: 14px 16px; font-size: .86em;
+}
+pre.r { border-left-color: var(--teal); }
+pre:not(.r) { background: #fbfcfe; border-left-color: var(--gold); }
+code { color: #b0345a; background: #f4eef2; padding: 1px 6px; border-radius: 4px; }
+pre code { color: var(--ink); background: transparent; padding: 0; }
+.btn-default.btn-xs { border-radius: 6px; }
+
+/* ===================== FIGURAS ===================== */
+img, .figure img {
+  display: block; margin: 20px auto 8px; max-width: 100%;
+  border-radius: 10px; border: 1px solid var(--line);
+  box-shadow: 0 8px 26px rgba(15,39,66,.10);
+  background: #fff;
+}
+p.caption { text-align: center; color: var(--muted); font-size: .88em; font-style: italic; }
+
+/* ===================== FORMULAS / CITAS ===================== */
+.MathJax_Display, mjx-container[display="true"] {
+  background: #f5fafb; border: 1px dashed #9fd3d2; border-radius: 10px;
+  padding: 14px 0; margin: 20px 0 !important;
+}
+blockquote {
+  border-left: 5px solid var(--teal); background: #f1f9f9;
+  border-radius: 0 10px 10px 0; padding: 14px 22px; margin: 22px 0;
+  color: #2d4559; font-size: 1em;
+}
+
+/* ===================== PREGUNTA DESTACADA ===================== */
+.pregunta {
+  margin: 26px 0; padding: 22px 26px; text-align: center;
+  background: linear-gradient(135deg, var(--navy), #1b5a86);
+  color: #fff; border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(15,39,66,.22);
+}
+.pregunta .etq {
+  display: block; font-size: .72em; letter-spacing: .2em;
+  color: var(--gold); font-weight: 700; margin-bottom: 8px;
+}
+.pregunta .txt { font-size: 1.25em; font-weight: 650; line-height: 1.45; }
+
+/* ===================== CAJAS DE AVISO ===================== */
+.callout {
+  margin: 22px 0; padding: 16px 22px 8px; border-radius: 10px;
+  border: 1px solid var(--line); border-left-width: 6px;
+  background: #f7fafc;
+}
+.callout > p:first-child::before { margin-right: 8px; font-weight: 700; }
+.callout.info    { border-left-color: var(--blue);  background: #eef6fc; }
+.callout.info > p:first-child::before    { content: "ℹ️"; }
+.callout.alerta  { border-left-color: var(--gold);  background: #fff8e8; }
+.callout.alerta > p:first-child::before  { content: "⚠️"; }
+.callout.clave   { border-left-color: var(--teal);  background: #eaf8f7; }
+.callout.clave > p:first-child::before   { content: "🔑"; }
+
+/* ===================== TARJETAS KPI ===================== */
+.kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px; margin: 26px 0 34px;
+}
+.kpi {
+  position: relative; padding: 18px 18px 16px; background: #fff;
+  border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(15,39,66,.08); overflow: hidden;
+}
+.kpi::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 5px;
+  background: var(--teal);
+}
+.kpi.warn::before { background: var(--gold); }
+.kpi.bad::before  { background: var(--red); }
+.kpi.good::before { background: #2fa36b; }
+.kpi .v { font-size: 1.9em; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.kpi .u { font-size: .5em; font-weight: 600; color: var(--muted); margin-left: 4px; }
+.kpi .l { margin-top: 6px; font-size: .84em; color: var(--muted); line-height: 1.4; }
+
+/* ===================== FASES (chips) ===================== */
+.fases { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+.fase {
+  flex: 1 1 200px; padding: 12px 16px; border-radius: 10px;
+  background: #f1f7fb; border: 1px solid var(--line);
+  font-size: .9em; color: var(--ink);
+}
+.fase b { display: block; color: var(--blue); font-size: .8em; letter-spacing: .12em; }
+
+/* ===================== MISC ===================== */
+hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+ul, ol { padding-left: 24px; }
+ul li::marker { color: var(--teal); }
+::selection { background: #bfe6e5; }
+
+@media (max-width: 800px) {
+  .main-container { margin: 0; padding: 0 20px 36px; border-radius: 0; }
+  #header { margin: 0 -20px 30px; padding: 40px 24px 36px; }
+  #header::after { left: 24px; }
+  #header h1.title { font-size: 1.8em; }
+  body { font-size: 14.5px; }
+  p { text-align: left; }
+}
+@media print {
+  body { background: #fff; }
+  .main-container { box-shadow: none; margin: 0; max-width: 100%; }
+  table, .kpi, img { box-shadow: none; }
+  h1, h2, h3 { page-break-after: avoid; }
+  table, img, .kpi { page-break-inside: avoid; }
+}
+```
+
+```{r configuracion, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  comment = NA,
+  fig.align = "center",
+  fig.width = 9,
+  fig.height = 5.5,
+  out.width = "92%",
+  dpi = 130
+)
+
+# Cargar los procesos en orden para que el informe pueda generarse
+# desde una sesión limpia de RStudio.
+source(file.path("R", "01_eda.R"))
+source(file.path("R", "02_modelado.R"))
+source(file.path("R", "04_arbol_de_regresion.R"))
+source(file.path("R", "03_evaluacion.R"))
+```
+
+# Introducción
+
+El presente proyecto tiene como finalidad aplicar técnicas de minería de datos para analizar el comportamiento histórico de las ventas de bicicletas y desarrollar modelos predictivos que permitan estimar la demanda mensual.
+
+Para el desarrollo se utiliza el conjunto de datos procesado durante el Laboratorio 4, el cual contiene información correspondiente a las líneas de pedido. A partir de estos registros se construye una serie temporal mensual de unidades vendidas para la categoría Bikes.
+
+Se implementan dos modelos supervisados: regresión lineal y árbol de regresión. Adicionalmente, se utiliza un método de referencia basado en las ventas del mes anterior para evaluar si los modelos desarrollados consiguen mejorar las predicciones.
+
+<div class="kpis">
+  <div class="kpi"><div class="v">56.046</div><div class="l">Líneas de pedido analizadas</div></div>
+  <div class="kpi"><div class="v">30<span class="u">meses</span></div><div class="l">Serie mensual de la categoría Bikes (ene 2020 – jun 2022)</div></div>
+  <div class="kpi good"><div class="v">136,50<span class="u">MAE</span></div><div class="l">Mejor modelo supervisado: árbol de regresión</div></div>
+  <div class="kpi warn"><div class="v">110,50<span class="u">MAE</span></div><div class="l">Método de referencia (mes anterior): mejor resultado global</div></div>
+</div>
+
+<div class="fases">
+  <div class="fase"><b>FASE I</b>Diagnóstico y análisis exploratorio</div>
+  <div class="fase"><b>FASE II</b>Modelado y entrenamiento</div>
+  <div class="fase"><b>FASE III</b>Evaluación comparativa</div>
+  <div class="fase"><b>FASE IV</b>Interpretación y recomendaciones</div>
+</div>
+
+# Fase I. Diagnóstico inicial y análisis exploratorio
+
+## Carga y descripción de los datos
+
+El conjunto de datos procesado en el Laboratorio 4 contiene una fila por línea de pedido. Para comenzar el análisis, se carga la información y se verifican sus dimensiones, valores faltantes y registros duplicados.
+
+```{r diagnostico-inicial, echo=TRUE, message=FALSE}
+resumen_inicial <- data.frame(
   filas = nrow(datos),
   columnas = ncol(datos),
   valores_faltantes = sum(is.na(datos)),
   filas_duplicadas = sum(duplicated(datos))
 )
+
+knitr::kable(
+  resumen_inicial,
+  caption = "Dimensiones y calidad inicial del conjunto de datos"
+)
 ```
 
-# Elección de fórmula:
-Se compararon dos regresiones lineales mediante validación cronológica con ventana creciente. En los 11 meses validados, el modelo con las ventas del mes anterior obtuvo un MAE de 83,99 bicicletas y un RMSE de 122,75. La fórmula que también incluía el índice del mes obtuvo un MAE de 94,84 y un RMSE de 135,77. Se eligió la fórmula con solo el rezago y se ajustó con los 23 meses utilizables de entrenamiento.
+El conjunto contiene 56.046 registros y 133 variables. Esta estructura permite realizar un análisis detallado de las características de los pedidos y de las variables relacionadas con las ventas.
 
-# Particionamiento de los datos:
+## Tipos de variables y cardinalidad
 
-Elegimos una división cronológica 80/20 porque contamos con 30 observaciones mensuales. Reservamos los últimos seis meses para comparar todos los modelos en el mismo periodo y conservamos 23 observaciones utilizables para el ajuste. Antes de la prueba, comparamos las fórmulas de regresión mediante 11 pronósticos cronológicos dentro del entrenamiento. Reconocemos que seis meses dan una estimación limitada, por lo que mostraremos tanto las métricas globales como el error de cada mes.
+Se identifican los tipos de datos y la cantidad de valores distintos de las principales columnas utilizadas durante el análisis.
 
-# Evaluacion del modelo de regresion lineal
+```{r tipos-cardinalidad}
+tipos_datos <- data.frame(
+  tipo = names(table(
+    vapply(datos, function(x) class(x)[1], character(1))
+  )),
+  cantidad_columnas = as.integer(table(
+    vapply(datos, function(x) class(x)[1], character(1))
+  ))
+)
 
-En los seis meses de prueba, la regresión lineal obtuvo un MAE de 196,01 bicicletas y un RMSE de 248,84. El pronóstico basado en las ventas del mes anterior obtuvo un MAE de 110,50 y un RMSE de 137,97. La regresión sobreestimó las ventas en todos los meses evaluados, con el mayor error en enero de 2022. En este periodo, la referencia produjo pronósticos más precisos.
+knitr::kable(
+  tipos_datos,
+  caption = "Distribución de variables según su tipo de dato"
+)
+
+columnas_clave <- intersect(
+  c("id_venta", "numero_orden", "linea_orden",
+    "fecha_orden", "cantidad", "ventas_estimadas"),
+  names(datos)
+)
+
+resumen_cardinalidad <- data.frame(
+  columna = columnas_clave,
+  tipo = unname(vapply(
+    datos[columnas_clave],
+    function(x) class(x)[1],
+    character(1)
+  )),
+  valores_distintos = vapply(
+    datos[columnas_clave],
+    function(x) length(unique(x[!is.na(x)])),
+    integer(1)
+  )
+)
+
+knitr::kable(
+  resumen_cardinalidad,
+  caption = "Cardinalidad de las variables principales"
+)
+```
+
+## Calidad de los datos
+
+Se comprueba la existencia de valores faltantes, filas duplicadas y posibles repeticiones en las combinaciones de número de pedido y línea de pedido.
+
+```{r calidad-datos}
+nulos <- colSums(is.na(datos))
+
+resumen_calidad <- data.frame(
+  indicador = c(
+    "Valores faltantes",
+    "Filas completamente duplicadas",
+    "Combinaciones repetidas de pedido y línea"
+  ),
+  cantidad = c(
+    sum(nulos),
+    sum(duplicated(datos)),
+    sum(duplicated(datos[c("numero_orden", "linea_orden")]))
+  )
+)
+
+knitr::kable(
+  resumen_calidad,
+  caption = "Indicadores de calidad de los datos"
+)
+
+columnas_con_nulos <- sort(
+  nulos[nulos > 0],
+  decreasing = TRUE
+)
+
+if (length(columnas_con_nulos) > 0) {
+  knitr::kable(
+    data.frame(
+      columna = names(columnas_con_nulos),
+      valores_faltantes = as.integer(columnas_con_nulos)
+    ),
+    caption = "Variables que presentan valores faltantes"
+  )
+} else {
+  cat("No se identificaron valores faltantes en el conjunto de datos.")
+}
+```
+
+## Selección de la categoría objetivo
+
+Se identificaron las categorías de productos mediante sus variables indicadoras y se examinó la cobertura mensual de cada una.
+
+```{r cobertura-categorias}
+knitr::kable(
+  data.frame(
+    categoria = colnames(lineas_por_mes),
+    meses_con_ventas = as.integer(
+      colSums(lineas_por_mes > 0)
+    ),
+    meses_sin_registros = as.integer(
+      colSums(lineas_por_mes == 0)
+    )
+  ),
+  caption = "Cobertura mensual de ventas por categoría"
+)
+```
+
+A partir de la cobertura observada, se seleccionó la categoría Bikes, debido a que presenta registros durante los 30 meses consecutivos analizados.
+
+Esta continuidad permite construir una serie temporal sin meses faltantes y desarrollar un pronóstico de las unidades mensuales vendidas.
+
+La pregunta de investigación planteada es:
+
+<div class="pregunta">
+  <span class="etq">PREGUNTA DE INVESTIGACIÓN</span>
+  <span class="txt">¿Cuántas bicicletas se venderán durante el próximo mes, considerando el comportamiento histórico de las ventas?</span>
+</div>
+
+## Construcción de la serie temporal
+
+Para recuperar las cantidades originales se utiliza el archivo `fact_sales.csv`, debido a que el proceso de estandarización aplicado en el Laboratorio 4 modificó la escala de la variable cantidad.
+
+Las unidades originales se agrupan mensualmente para obtener la serie temporal correspondiente a la categoría Bikes.
+
+```{r serie-temporal}
+knitr::kable(
+  head(ventas_mensuales_bikes, 6),
+  caption = "Primeros seis meses de la serie temporal"
+)
+
+knitr::kable(
+  tail(ventas_mensuales_bikes, 6),
+  caption = "Últimos seis meses de la serie temporal"
+)
+
+cat(
+  "Total de observaciones mensuales:",
+  nrow(ventas_mensuales_bikes)
+)
+```
+
+```{r grafico-serie-temporal, fig.width=9, fig.height=5}
+par(mar = c(4.5, 4.8, 3.5, 1), bg = "white", family = "sans")
+plot(
+  ventas_mensuales_bikes$fecha_mes,
+  ventas_mensuales_bikes$unidades,
+  type = "n",
+  xlab = "Mes",
+  ylab = "Bicicletas vendidas",
+  main = "Evolución mensual de las ventas de bicicletas",
+  col.main = "#0f2742", col.lab = "#243447", font.main = 2
+)
+grid(col = "#e1e8f0", lty = 1)
+lines(ventas_mensuales_bikes$fecha_mes, ventas_mensuales_bikes$unidades,
+      col = "#1f5f8b", lwd = 2.5)
+points(ventas_mensuales_bikes$fecha_mes, ventas_mensuales_bikes$unidades,
+       pch = 21, bg = "#12a3a0", col = "white", cex = 1.4)
+```
+
+La serie presenta una tendencia general ascendente durante el periodo analizado. Las ventas pasan de 184 unidades en enero de 2020 a 1.157 unidades en junio de 2022.
+
+::: {.callout .alerta}
+Este comportamiento evidencia un crecimiento importante en la demanda histórica, aunque la tendencia observada no garantiza que el crecimiento se mantenga en los periodos futuros.
+:::
+
+## Identificación de valores atípicos
+
+Se utilizó el criterio de Tukey, basado en el rango intercuartílico, para identificar observaciones que se encuentran fuera de los límites estadísticos establecidos.
+
+```{r analisis-atipicos}
+knitr::kable(
+  data.frame(
+    primer_cuartil = q1,
+    tercer_cuartil = q3,
+    rango_intercuartilico = rango_intercuartilico,
+    limite_inferior = limite_inferior,
+    limite_superior = limite_superior
+  ),
+  caption = "Límites estadísticos para la identificación de valores atípicos"
+)
+
+knitr::kable(
+  meses_atipicos,
+  caption = "Meses identificados como potencialmente atípicos"
+)
+
+knitr::kable(
+  resumen_atipicos,
+  caption = "Análisis de pedidos y unidades correspondientes a los meses atípicos"
+)
+```
+
+```{r grafico-atipicos, fig.width=7, fig.height=5}
+par(mar = c(4, 4.8, 3.5, 1))
+boxplot(
+  entrenamiento$unidades,
+  col = "#9fd3d2", border = "#1f5f8b", lwd = 2,
+  outpch = 21, outbg = "#d6455d", outcol = "white", outcex = 1.5,
+  ylab = "Bicicletas vendidas",
+  main = "Distribución de ventas mensuales en entrenamiento",
+  col.main = "#0f2742"
+)
+```
+
+::: {.callout .info}
+La identificación estadística de valores atípicos no implica necesariamente que los registros sean incorrectos.
+
+Por este motivo, se examinaron los pedidos, las líneas de venta y las cantidades correspondientes a los meses identificados. Los valores deben interpretarse considerando su comportamiento comercial y no eliminarse automáticamente por superar los límites estadísticos.
+:::
+
+## Preparación de predictores y correlación
+
+Para el desarrollo de los modelos se utilizaron dos variables predictoras:
+
+- Índice mensual: representa la posición cronológica de cada observación.
+- Unidades del mes anterior: representa las ventas registradas durante el mes inmediatamente anterior.
+
+La variable objetivo corresponde a las unidades mensuales vendidas de bicicletas.
+
+```{r correlaciones}
+knitr::kable(
+  round(matriz_correlacion, 3),
+  caption = "Matriz de correlación de Pearson"
+)
+```
+
+La correlación permite examinar las relaciones lineales entre las variables seleccionadas. Sin embargo, estas asociaciones no representan necesariamente relaciones causales.
+
+## Particionamiento de los datos
+
+Se estableció una división cronológica de los datos utilizando una proporción de 80 % para entrenamiento y 20 % para prueba.
+
+De las 30 observaciones mensuales:
+
+- Entrenamiento: 24 meses, desde enero de 2020 hasta diciembre de 2021.
+- Prueba: 6 meses, desde enero de 2022 hasta junio de 2022.
+
+Debido a la construcción de la variable de rezago, el primer mes del conjunto de entrenamiento no dispone de una observación anterior. Por esta razón, se utilizan 23 observaciones efectivas para entrenar los modelos.
+
+```{r resumen-particionamiento}
+resumen_particion <- data.frame(
+  conjunto = c("Entrenamiento original",
+               "Entrenamiento utilizable",
+               "Prueba"),
+  observaciones = c(
+    nrow(entrenamiento),
+    nrow(entrenamiento_modelo),
+    nrow(prueba_modelo)
+  ),
+  fecha_inicial = c(
+    min(entrenamiento$fecha_mes),
+    min(entrenamiento_modelo$fecha_mes),
+    min(prueba_modelo$fecha_mes)
+  ),
+  fecha_final = c(
+    max(entrenamiento$fecha_mes),
+    max(entrenamiento_modelo$fecha_mes),
+    max(prueba_modelo$fecha_mes)
+  )
+)
+
+resumen_particion$fecha_inicial <- format(
+  resumen_particion$fecha_inicial, "%Y-%m"
+)
+
+resumen_particion$fecha_final <- format(
+  resumen_particion$fecha_final, "%Y-%m"
+)
+
+knitr::kable(
+  resumen_particion,
+  caption = "Distribución cronológica de los conjuntos de datos"
+)
+```
+
+::: {.callout .clave}
+La separación temporal evita utilizar observaciones futuras para entrenar los modelos que serán evaluados con los meses posteriores.
+:::
+
+# Fase II. Modelado y entrenamiento
+
+Los modelos se entrenaron utilizando validación cronológica expansiva. Este procedimiento permite evaluar diferentes formulaciones respetando el orden temporal de las observaciones.
+
+La validación se realizó sobre 11 meses, utilizando un historial inicial de 12 meses.
+
+## Modelo 1: regresión lineal
+
+Se compararon dos formulaciones:
+
+1. Regresión lineal utilizando únicamente las unidades vendidas durante el mes anterior.
+2. Regresión lineal utilizando las unidades del mes anterior y el índice mensual.
+
+```{r validacion-lineal}
+knitr::kable(
+  comparacion_lineal,
+  caption = "Resultados de validación cronológica de la regresión lineal",
+  digits = 2
+)
+```
+
+La primera formulación obtuvo los menores errores:
+
+- MAE: 83,99 bicicletas.
+- RMSE: 122,75 bicicletas.
+
+Por este motivo, se seleccionó la fórmula que utiliza únicamente las ventas del mes anterior.
+
+El modelo definitivo se ajustó con las 23 observaciones utilizables del conjunto de entrenamiento.
+
+### Ecuación del modelo
+
+```{r ecuacion-lineal}
+coeficientes <- coef(modelo_lineal_final)
+
+knitr::kable(
+  data.frame(
+    parametro = names(coeficientes),
+    coeficiente = as.numeric(coeficientes)
+  ),
+  caption = "Coeficientes de la regresión lineal",
+  digits = 4
+)
+```
+
+La ecuación obtenida es:
+
+\[
+\widehat{Y} = -53.8322 + 1.2905X
+\]
+
+Donde:
+
+- \(\widehat{Y}\): unidades estimadas de bicicletas vendidas.
+- \(X\): unidades vendidas durante el mes anterior.
+
+El coeficiente de la variable predictora indica una asociación positiva entre las ventas del mes anterior y las ventas del siguiente mes.
+
+## Modelo 2: árbol de regresión
+
+Se implementó un árbol de regresión mediante el paquete `rpart`, utilizando el método ANOVA.
+
+Se evaluaron dos formulaciones:
+
+- Solo las unidades vendidas durante el mes anterior.
+- Las unidades vendidas durante el mes anterior y el índice mensual.
+
+Para seleccionar la configuración se probaron profundidades máximas de 1, 2 y 3, manteniendo un parámetro de complejidad de 0,001.
+
+### Resultados de la validación cronológica
+
+```{r validacion-arbol}
+knitr::kable(
+  tabla_validacion_arbol,
+  caption = "Comparación de configuraciones del árbol de regresión",
+  digits = 2
+)
+```
+
+La configuración seleccionada fue:
+
+```{r mejor-arbol}
+knitr::kable(
+  mejor_configuracion,
+  caption = "Configuración seleccionada para el árbol de regresión",
+  digits = 2
+)
+```
+
+La configuración seleccionada utiliza ambas variables predictoras y una profundidad máxima de 2.
+
+Sus resultados durante la validación fueron:
+
+- MAE: 100,73 bicicletas.
+- RMSE: 149,62 bicicletas.
+
+### Visualización del árbol
+
+```{r grafico-arbol, fig.width=9, fig.height=6}
+rpart.plot::rpart.plot(
+  modelo_arbol_final,
+  type = 2,
+  extra = 101,
+  fallen.leaves = TRUE,
+  box.palette = "BuGn",
+  shadow.col = "gray90",
+  main = "Árbol de regresión de ventas mensuales de bicicletas"
+)
+```
+
+El árbol permite representar las reglas de decisión utilizadas para estimar las unidades vendidas a partir de las variables predictoras.
+
+# Fase III. Evaluación comparativa de los modelos
+
+## Evaluación sobre el conjunto de prueba
+
+Los modelos se evaluaron utilizando los mismos seis meses independientes, comprendidos entre enero y junio de 2022.
+
+Se utilizaron las siguientes métricas:
+
+- MAE: error absoluto medio.
+- ECM: error cuadrático medio.
+- RMSE: raíz del error cuadrático medio.
+- R²: coeficiente de determinación.
+
+```{r comparacion-final}
+knitr::kable(
+  round(comparacion_final, 2),
+  caption = "Comparación de los tres métodos sobre el conjunto de prueba"
+)
+```
+
+## Comparación de errores
+
+```{r grafico-comparacion, fig.width=8, fig.height=5}
+par(mar = c(6, 4.8, 3.5, 1))
+colores <- c("#d6455d", "#f2b134", "#12a3a0")
+b <- barplot(
+  comparacion_final[, "MAE"],
+  names.arg = c(
+    "Regresión lineal",
+    "Árbol de regresión",
+    "Referencia"
+  ),
+  col = colores, border = NA,
+  ylab = "MAE (bicicletas)",
+  main = "Comparación del error absoluto medio",
+  col.main = "#0f2742",
+  ylim = c(0, max(comparacion_final[, "MAE"]) * 1.18)
+)
+text(b, comparacion_final[, "MAE"],
+     labels = round(comparacion_final[, "MAE"], 2),
+     pos = 3, font = 2, col = "#0f2742")
+```
+
+Un menor valor de MAE representa una menor desviación absoluta promedio entre las unidades reales y las estimadas.
+
+## Predicciones de la regresión lineal
+
+```{r predicciones-lineales}
+knitr::kable(
+  tabla_evaluacion,
+  caption = "Predicciones de la regresión lineal durante los meses de prueba",
+  digits = 2
+)
+```
+
+La regresión lineal obtuvo un MAE de 196,01 bicicletas y un RMSE de 248,84.
+
+El modelo sobreestimó las ventas reales durante los seis meses evaluados. El mayor error absoluto se presentó en enero de 2022.
+
+## Predicciones del árbol de regresión
+
+```{r predicciones-arbol}
+knitr::kable(
+  transform(
+    evaluacion_arbol_mensual,
+    prediccion_arbol = round(prediccion_arbol, 2),
+    error_arbol = round(error_arbol, 2)
+  ),
+  caption = "Predicciones del árbol de regresión durante los meses de prueba"
+)
+```
+
+El árbol de regresión obtuvo un MAE de 136,50 bicicletas y un RMSE de 169,50.
+
+Estos resultados representan una mejora frente a la regresión lineal, aunque todavía no superan el método de referencia.
+
+## Evaluación del método de referencia
+
+Se utilizó como referencia la cantidad de bicicletas vendidas durante el mes inmediatamente anterior.
+
+Este método permite establecer un punto de comparación para determinar si los modelos supervisados aportan una mejora real en la precisión de los pronósticos.
+
+El método de referencia obtuvo:
+
+- MAE: 110,50 bicicletas.
+- RMSE: 137,97 bicicletas.
+- R²: 0,11.
+
+## Interpretación comparativa
+
+Los resultados obtenidos sobre el conjunto de prueba muestran diferencias importantes entre los métodos evaluados.
+
+La regresión lineal obtuvo un MAE de 196,01 y un RMSE de 248,84, siendo el método con mayor error.
+
+El árbol de regresión presentó un MAE de 136,50 y un RMSE de 169,50, superando a la regresión lineal en ambas métricas.
+
+Por otra parte, el método de referencia basado en las ventas del mes anterior obtuvo un MAE de 110,50 y un RMSE de 137,97, alcanzando el mejor resultado general.
+
+El coeficiente R² del árbol fue negativo (-0,34). Esto indica que sus predicciones fueron menos precisas que utilizar la media de las ventas reales del conjunto de prueba como estimación constante.
+
+::: {.callout .clave}
+Aunque el árbol fue el mejor modelo supervisado desarrollado, no logró superar el método de referencia.
+:::
+
+::: {.callout .alerta}
+La evaluación utiliza solamente seis meses de prueba, por lo que los resultados deben interpretarse considerando esta limitación.
+:::
+
+# Fase IV. Interpretación empresarial y recomendaciones
+
+## Importancia de las variables
+
+El árbol de regresión permitió identificar la importancia relativa de las variables utilizadas durante sus divisiones.
+
+```{r tabla-importancia}
+knitr::kable(
+  tabla_importancia,
+  caption = "Importancia de las variables del árbol de regresión",
+  digits = 2
+)
+```
+
+```{r grafico-importancia, fig.width=8, fig.height=5}
+par(mar = c(6, 4.8, 3.5, 1))
+barplot(
+  importancia_arbol,
+  main = "Importancia de las variables del árbol de regresión",
+  xlab = "Variables",
+  ylab = "Importancia",
+  col = c("#1f5f8b", "#12a3a0"), border = NA,
+  col.main = "#0f2742",
+  las = 2
+)
+```
+
+El índice mensual presentó una importancia de 893.058,0, mientras que las unidades vendidas durante el mes anterior alcanzaron 760.148,4.
+
+Estos resultados indican que ambas variables contribuyeron a las divisiones del árbol, con mayor importancia relativa del índice mensual.
+
+Los valores de importancia representan una medida interna del modelo y no porcentajes de influencia ni relaciones causales.
+
+## Impacto empresarial
+
+El análisis permite identificar la importancia del comportamiento histórico y temporal de las ventas para la planificación comercial.
+
+La información obtenida puede servir como apoyo para la toma de decisiones relacionadas con el abastecimiento, el control de inventarios y el seguimiento de la demanda de bicicletas.
+
+Sin embargo, debido a que el método de referencia obtuvo mejores resultados que los modelos supervisados, se recomienda utilizar los resultados predictivos como apoyo para la planificación y no como sustituto de los procesos de decisión comercial.
+
+## Recomendaciones estratégicas
+
+::: {.callout .clave}
+**1. Mejorar la planificación de inventarios.**
+
+Utilizar el comportamiento histórico de las ventas como referencia para establecer niveles de abastecimiento de bicicletas, reducir posibles faltantes y evitar acumulaciones innecesarias de inventario.
+:::
+
+::: {.callout .clave}
+**2. Implementar un seguimiento periódico de la demanda.**
+
+Realizar evaluaciones mensuales de las unidades vendidas para identificar cambios en el comportamiento comercial, actualizar las estimaciones y detectar posibles variaciones en la demanda.
+:::
+
+::: {.callout .clave}
+**3. Fortalecer los futuros modelos predictivos.**
+
+Ampliar el historial de datos e incorporar variables adicionales, como precios, promociones, estacionalidad y características de los productos. Esto permitiría desarrollar modelos con mayor capacidad para representar el comportamiento de las ventas.
+:::
+
+## Limitaciones del estudio
+
+El análisis presenta algunas limitaciones que deben considerarse al interpretar los resultados:
+
+- La serie temporal contiene únicamente 30 observaciones mensuales.
+- El conjunto de prueba está compuesto por seis meses.
+- Los modelos utilizan principalmente variables relacionadas con el comportamiento temporal de las ventas.
+- El método de referencia obtuvo mejores resultados que los modelos supervisados implementados.
+- La evaluación no permite garantizar que el desempeño observado se mantenga en periodos futuros.
+
+Por lo tanto, sería conveniente ampliar el conjunto histórico y evaluar nuevamente los modelos con nuevos periodos de prueba.
+
+## Conclusión general
+
+El desarrollo del proyecto permitió analizar el comportamiento histórico de las ventas de bicicletas y aplicar dos técnicas de aprendizaje supervisado para estimar la demanda mensual.
+
+La regresión lineal y el árbol de regresión fueron entrenados y evaluados mediante procedimientos que respetan el orden cronológico de los datos.
+
+Entre los dos modelos supervisados, el árbol de regresión presentó el mejor desempeño sobre el conjunto de prueba, con un MAE de 136,50 bicicletas y un RMSE de 169,50.
+
+No obstante, el método de referencia basado en las ventas del mes anterior obtuvo resultados superiores, alcanzando un MAE de 110,50 y un RMSE de 137,97.
+
+Este resultado demuestra que un modelo más complejo no necesariamente garantiza mejores predicciones que un método sencillo basado en el comportamiento histórico.
+
+En conclusión, el proyecto proporciona una base analítica para apoyar la planificación comercial de Grupo Innova S.A. y evidencia la importancia de evaluar los modelos mediante datos independientes antes de recomendar su implementación en un entorno empresarial.

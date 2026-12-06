@@ -198,20 +198,41 @@ print(range(entrenamiento$fecha_mes))
 cat("Meses de prueba:", nrow(prueba), "\n")
 print(range(prueba$fecha_mes))
 
-############################ PASO 10: Calcular los límites de atípicos ############################ 
+############################ PASO 10: Identificación y análisis de valores atípicos ############################
 
-# Calcular los límites de Tukey con los meses de entrenamiento
+# 1. Calcular los cuartiles y límites mediante el rango intercuartílico (IQR)
+# Se utiliza únicamente el conjunto de entrenamiento.
 
-q1 <- unname(quantile(entrenamiento$unidades, probs = 0.25))
-q3 <- unname(quantile(entrenamiento$unidades, probs = 0.75))
+q1 <- unname(quantile(
+  entrenamiento$unidades,
+  probs = 0.25,
+  na.rm = TRUE,
+  type = 7
+))
+
+q3 <- unname(quantile(
+  entrenamiento$unidades,
+  probs = 0.75,
+  na.rm = TRUE,
+  type = 7
+))
+
 rango_intercuartilico <- q3 - q1
 
 limite_inferior <- q1 - 1.5 * rango_intercuartilico
 limite_superior <- q3 + 1.5 * rango_intercuartilico
 
-print(data.frame(q1, q3, limite_inferior, limite_superior))
+cat("\n--- LÍMITES DEL RANGO INTERCUARTÍLICO ---\n")
 
-# Identificar los meses que quedan fuera de los límites (atípicos)
+print(data.frame(
+  Q1 = q1,
+  Q3 = q3,
+  Rango_IQR = rango_intercuartilico,
+  Limite_inferior = limite_inferior,
+  Limite_superior = limite_superior
+))
+
+# 2. Identificar los meses que presentan valores atípicos.
 
 meses_atipicos <- subset(
   entrenamiento,
@@ -219,17 +240,61 @@ meses_atipicos <- subset(
   select = c(mes, unidades)
 )
 
-print(meses_atipicos)
+cat("\n--- MESES IDENTIFICADOS COMO ATÍPICOS ---\n")
 
-boxplot(
-  entrenamiento$unidades,
-  range = 1.5,
-  col = "lightblue",
-  ylab = "Bicicletas vendidas",
-  main = "Ventas mensuales de bicicletas en entrenamiento"
+print(meses_atipicos, row.names = FALSE)
+
+# 3. Construir el boxplot utilizando exactamente los mismos
+# cuartiles y límites calculados mediante el método IQR.
+
+datos_boxplot <- entrenamiento$unidades
+
+valores_validos <- datos_boxplot[
+  datos_boxplot >= limite_inferior &
+    datos_boxplot <= limite_superior
+]
+
+valores_atipicos <- datos_boxplot[
+  datos_boxplot < limite_inferior |
+    datos_boxplot > limite_superior
+]
+
+estadisticas_boxplot <- matrix(
+  c(
+    min(valores_validos),
+    q1,
+    median(datos_boxplot),
+    q3,
+    max(valores_validos)
+  ),
+  ncol = 1
 )
 
-# Revisar las líneas de pedido detrás de los tres meses marcados
+rownames(estadisticas_boxplot) <- c(
+  "Inferior",
+  "Q1",
+  "Mediana",
+  "Q3",
+  "Superior"
+)
+
+bxp(
+  list(
+    stats = estadisticas_boxplot,
+    n = length(datos_boxplot),
+    conf = matrix(c(NA_real_, NA_real_), ncol = 1),
+    out = valores_atipicos,
+    group = rep(1, length(valores_atipicos)),
+    names = "Entrenamiento"
+  ),
+  col = "lightblue",
+  ylab = "Bicicletas vendidas",
+  main = "Valores atípicos en las ventas mensuales de bicicletas",
+  pch = 19,
+  cex = 1.1
+)
+
+# 4. Revisar las líneas de pedido detrás de los meses identificados.
 
 seleccion <- es_bicicleta & mes_orden %in% meses_atipicos$mes
 
@@ -240,78 +305,116 @@ detalle_atipicos <- data.frame(
   unidades = cantidad_original[seleccion]
 )
 
-# Comparar las unidades, las líneas y los pedidos por mes
+# 5. Resumir las unidades, líneas, pedidos y días con ventas por mes.
+
 resumen_atipicos <- do.call(
   rbind,
-  lapply(split(detalle_atipicos, detalle_atipicos$mes), function(mes) {
-    data.frame(
-      mes = mes$mes[1],
-      unidades = sum(mes$unidades),
-      lineas = nrow(mes),
-      pedidos = length(unique(mes$pedido)),
-      dias_con_ventas = length(unique(mes$fecha)),
-      cantidades_invalidas = sum(
-        !is.finite(mes$unidades) |
-          mes$unidades <= 0 |
-          mes$unidades != floor(mes$unidades)
+  lapply(
+    split(detalle_atipicos, detalle_atipicos$mes),
+    function(mes) {
+      data.frame(
+        mes = mes$mes[1],
+        unidades = sum(mes$unidades),
+        lineas = nrow(mes),
+        pedidos = length(unique(mes$pedido)),
+        dias_con_ventas = length(unique(mes$fecha)),
+        cantidades_invalidas = sum(
+          !is.finite(mes$unidades) |
+            mes$unidades <= 0 |
+            mes$unidades != floor(mes$unidades)
+        )
       )
-    )
-  })
+    }
+  )
 )
+
+cat("\n--- DETALLE DE LOS MESES ATÍPICOS ---\n")
 
 print(resumen_atipicos, row.names = FALSE)
 
-# Mostrar los cinco días con más unidades vendidas en diciembre
+# 6. Examinar los cinco días con mayor cantidad de unidades vendidas
+# durante diciembre de 2021.
 
 if ("2021-12" %in% detalle_atipicos$mes) {
+  
   ventas_diarias_diciembre <- aggregate(
     unidades ~ fecha,
     data = subset(detalle_atipicos, mes == "2021-12"),
     FUN = sum
   )
   
-  print(head(
-    ventas_diarias_diciembre[
-      order(ventas_diarias_diciembre$unidades, decreasing = TRUE),
-    ],
-    5
-  )) 
-} # el 7 de diciembre fue el día con más ventas, representa cerca del 4,8 % del total mensual.
+  ventas_diarias_diciembre <- ventas_diarias_diciembre[
+    order(
+      ventas_diarias_diciembre$unidades,
+      decreasing = TRUE
+    ),
+  ]
+  
+  cat("\n--- CINCO DÍAS CON MAYORES VENTAS EN DICIEMBRE ---\n")
+  
+  print(head(ventas_diarias_diciembre, 5))
+}
 
-############################  PASO 10: preparar los predictores y revisar su correlación. ############################ 
+# Interpretación:
+# Los valores identificados como atípicos corresponden a meses
+# con actividad comercial y cantidades válidas.
+# Por lo tanto, se conservan en el conjunto de datos.
 
-# 1. Crear predictores
+
+############################ PASO 11: Preparación de predictores y análisis de correlación ############################
+
+# 1. Crear las variables predictoras.
 
 datos_modelo <- serie_ordenada
 
 datos_modelo$indice_mes <- seq_len(nrow(datos_modelo))
+
 datos_modelo$unidades_mes_anterior <- c(
   NA,
   head(datos_modelo$unidades, -1)
 )
 
+cat("\n--- PRIMERAS OBSERVACIONES DEL MODELO ---\n")
+
 print(head(datos_modelo[
   c("mes", "unidades", "indice_mes", "unidades_mes_anterior")
 ]))
 
-# 2. Aplicar la división temporal a la tabla de modelado
+# 2. Aplicar la división temporal a la tabla de modelado.
 
 entrenamiento_modelo <- datos_modelo[indices_entrenamiento, ]
+
 prueba_modelo <- datos_modelo[-indices_entrenamiento, ]
 
-# Quita del entrenamiento el mes sin rezago.
+# Eliminar del entrenamiento el primer mes porque no tiene rezago.
 
 entrenamiento_modelo <- subset(
   entrenamiento_modelo,
   !is.na(unidades_mes_anterior)
 )
 
-cat("Meses de entrenamiento utilizables:", nrow(entrenamiento_modelo), "\n")
-cat("Meses de prueba:", nrow(prueba_modelo), "\n")
+cat(
+  "\nMeses de entrenamiento utilizables:",
+  nrow(entrenamiento_modelo),
+  "\n"
+)
 
-print(prueba_modelo[c("mes", "unidades", "unidades_mes_anterior")])
+cat(
+  "Meses de prueba:",
+  nrow(prueba_modelo),
+  "\n"
+)
 
-# 3. Revisa la correlación en entrenamiento
+cat("\n--- OBSERVACIONES DEL CONJUNTO DE PRUEBA ---\n")
+
+print(
+  prueba_modelo[
+    c("mes", "unidades", "unidades_mes_anterior")
+  ]
+)
+
+# 3. Calcular la correlación de Pearson entre las variables.
+# Se utilizan únicamente las observaciones del entrenamiento.
 
 variables_correlacion <- c(
   "unidades",
@@ -321,10 +424,20 @@ variables_correlacion <- c(
 
 matriz_correlacion <- cor(
   entrenamiento_modelo[variables_correlacion],
-  method = "pearson"
+  method = "pearson",
+  use = "complete.obs"
 )
+
+cat("\n--- MATRIZ DE CORRELACIÓN DE PEARSON ---\n")
 
 print(round(matriz_correlacion, 3))
 
-cat("[Unidades - indice_mes] -> En los meses más recientes tendieron a venderse más bicicletas. Esto coincide con la tendencia ascendente del gráfico.")
-cat("[unidades - unidades_mes_anterior]-> Los meses que siguieron a un mes de ventas altas también tendieron a registrar ventas altas")
+cat(
+  "\nInterpretación: las unidades vendidas presentan una asociación ",
+  "positiva con el índice mensual y con las unidades del mes anterior.\n"
+)
+
+cat(
+  "También existe una correlación elevada entre los dos predictores, ",
+  "por lo que esta relación debe considerarse al interpretar los modelos.\n"
+)
