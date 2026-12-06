@@ -1,299 +1,77 @@
+
 ---
 title: "Proyecto 3 de Minería de Datos"
 subtitle: "Análisis y pronóstico de ventas mensuales de bicicletas"
-author: "Grupo Innova S.A. · ISW-911 Minería de Datos"
+author: "Grupo Innova S.A. - Minería de Datos"
 date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+
 output:
-  html_document:
-    self_contained: true
+  pdf_document:
     toc: true
     toc_depth: 3
-    toc_float:
-      collapsed: false
-      smooth_scroll: true
     number_sections: true
-    theme: flatly
-    highlight: tango
-    code_folding: hide
-    code_download: true
-    df_print: kable
     fig_caption: true
+    latex_engine: xelatex
+
+geometry: "left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm"
+fontsize: 11pt
+lang: es
 ---
-
-```{css estilos, echo=FALSE}
-/* ===================== PALETA Y BASE ===================== */
-:root {
-  --navy: #0f2742;
-  --blue: #1f5f8b;
-  --teal: #12a3a0;
-  --gold: #f2b134;
-  --red:  #d6455d;
-  --ink: #243447;
-  --muted: #64748b;
-  --line: #e1e8f0;
-  --paper: #ffffff;
-  --wash: #eef3f8;
-}
-html { scroll-behavior: smooth; }
-body {
-  background: radial-gradient(circle at top left, #e3edf7 0%, var(--wash) 45%, #e9f1f6 100%);
-  background-attachment: fixed;
-  color: var(--ink);
-  font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 15.5px;
-  line-height: 1.75;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ===================== CONTENEDOR ===================== */
-.main-container {
-  max-width: 1180px;
-  background: var(--paper);
-  margin: 36px auto 60px;
-  padding: 0 64px 64px;
-  border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(15, 39, 66, .14);
-  overflow: hidden;
-}
-
-/* ===================== PORTADA ===================== */
-#header {
-  position: relative;
-  margin: 0 -64px 44px;
-  padding: 64px 64px 52px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 85% 20%, rgba(18,163,160,.55) 0, transparent 38%),
-    radial-gradient(circle at 10% 110%, rgba(242,177,52,.28) 0, transparent 35%),
-    linear-gradient(130deg, var(--navy) 0%, #174a74 60%, var(--blue) 100%);
-}
-#header::before {
-  content: "GRUPO INNOVA S.A.  ·  CIENCIA DE DATOS";
-  display: block;
-  font-size: .72em;
-  letter-spacing: .22em;
-  font-weight: 700;
-  color: var(--gold);
-  margin-bottom: 18px;
-}
-#header::after {
-  content: "";
-  position: absolute; left: 64px; bottom: 0;
-  width: 120px; height: 5px;
-  background: var(--gold);
-  border-radius: 5px 5px 0 0;
-}
-#header h1.title {
-  color: #fff; font-weight: 800; font-size: 2.6em;
-  line-height: 1.15; margin: 0 0 14px; border: none; padding: 0;
-}
-#header h3.subtitle, #header .subtitle {
-  color: #d9e8f5; font-weight: 400; font-size: 1.3em; margin: 0 0 22px;
-}
-#header .author, #header .date {
-  color: #bcd2e6; font-size: .95em; margin: 2px 0;
-}
-#header .author { font-weight: 600; }
-
-/* ===================== TITULOS ===================== */
-h1, h2, h3, h4 { color: var(--navy); font-weight: 750; line-height: 1.3; }
-h1:not(.title) {
-  margin-top: 64px; padding: 14px 20px;
-  font-size: 1.75em;
-  background: linear-gradient(90deg, #eaf4f8, #ffffff);
-  border-left: 6px solid var(--teal);
-  border-radius: 0 10px 10px 0;
-}
-h2 {
-  margin-top: 40px; padding-bottom: 8px; font-size: 1.35em;
-  border-bottom: 2px solid var(--line);
-  position: relative;
-}
-h2::after {
-  content: ""; position: absolute; left: 0; bottom: -2px;
-  width: 70px; height: 2px; background: var(--teal);
-}
-h3 { margin-top: 28px; color: var(--blue); font-size: 1.12em; }
-.header-section-number { color: var(--teal); margin-right: 6px; }
-
-p { margin: 0 0 16px; text-align: justify; hyphens: auto; }
-li { margin-bottom: 6px; }
-a { color: var(--blue); }
-strong { color: var(--navy); }
-
-/* ===================== TABLA DE CONTENIDO ===================== */
-#TOC.tocify, .tocify {
-  border: none !important; border-radius: 12px !important;
-  box-shadow: 0 6px 22px rgba(15,39,66,.10);
-  background: #fff;
-}
-.tocify .list-group-item {
-  border: none !important; font-size: .9em; color: var(--navy);
-  padding: 8px 14px;
-}
-.tocify .list-group-item:hover { background: #f1f8fa; }
-.list-group-item.active, .list-group-item.active:hover, .list-group-item.active:focus {
-  background: linear-gradient(90deg, var(--teal), #0e8a88) !important;
-  border: none !important; color: #fff !important; font-weight: 600;
-}
-
-/* ===================== TABLAS ===================== */
-table {
-  width: 100% !important; margin: 18px 0 30px !important;
-  border-collapse: separate !important; border-spacing: 0;
-  font-size: .93em;
-  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
-  box-shadow: 0 4px 16px rgba(15,39,66,.06);
-}
-table caption {
-  caption-side: top; text-align: left; padding: 0 2px 10px;
-  color: var(--blue); font-weight: 700; font-size: .98em;
-}
-table thead th {
-  background: linear-gradient(180deg, var(--navy), #183a5c) !important;
-  color: #fff !important; font-weight: 600; text-align: center;
-  padding: 12px 14px; border: none !important;
-  text-transform: none; letter-spacing: .01em;
-}
-table tbody td {
-  padding: 10px 14px; border: none !important;
-  border-top: 1px solid var(--line) !important;
-}
-table tbody tr:nth-child(even) { background: #f5f9fc; }
-table tbody tr:hover { background: #e8f4f6; transition: background .15s; }
-table td:first-child { font-weight: 600; color: var(--navy); }
-
-/* ===================== CODIGO ===================== */
-pre {
-  background: #f6f9fc; border: 1px solid var(--line);
-  border-left: 4px solid var(--blue); border-radius: 8px;
-  padding: 14px 16px; font-size: .86em;
-}
-pre.r { border-left-color: var(--teal); }
-pre:not(.r) { background: #fbfcfe; border-left-color: var(--gold); }
-code { color: #b0345a; background: #f4eef2; padding: 1px 6px; border-radius: 4px; }
-pre code { color: var(--ink); background: transparent; padding: 0; }
-.btn-default.btn-xs { border-radius: 6px; }
-
-/* ===================== FIGURAS ===================== */
-img, .figure img {
-  display: block; margin: 20px auto 8px; max-width: 100%;
-  border-radius: 10px; border: 1px solid var(--line);
-  box-shadow: 0 8px 26px rgba(15,39,66,.10);
-  background: #fff;
-}
-p.caption { text-align: center; color: var(--muted); font-size: .88em; font-style: italic; }
-
-/* ===================== FORMULAS / CITAS ===================== */
-.MathJax_Display, mjx-container[display="true"] {
-  background: #f5fafb; border: 1px dashed #9fd3d2; border-radius: 10px;
-  padding: 14px 0; margin: 20px 0 !important;
-}
-blockquote {
-  border-left: 5px solid var(--teal); background: #f1f9f9;
-  border-radius: 0 10px 10px 0; padding: 14px 22px; margin: 22px 0;
-  color: #2d4559; font-size: 1em;
-}
-
-/* ===================== PREGUNTA DESTACADA ===================== */
-.pregunta {
-  margin: 26px 0; padding: 22px 26px; text-align: center;
-  background: linear-gradient(135deg, var(--navy), #1b5a86);
-  color: #fff; border-radius: 14px;
-  box-shadow: 0 10px 28px rgba(15,39,66,.22);
-}
-.pregunta .etq {
-  display: block; font-size: .72em; letter-spacing: .2em;
-  color: var(--gold); font-weight: 700; margin-bottom: 8px;
-}
-.pregunta .txt { font-size: 1.25em; font-weight: 650; line-height: 1.45; }
-
-/* ===================== CAJAS DE AVISO ===================== */
-.callout {
-  margin: 22px 0; padding: 16px 22px 8px; border-radius: 10px;
-  border: 1px solid var(--line); border-left-width: 6px;
-  background: #f7fafc;
-}
-.callout > p:first-child::before { margin-right: 8px; font-weight: 700; }
-.callout.info    { border-left-color: var(--blue);  background: #eef6fc; }
-.callout.info > p:first-child::before    { content: "ℹ️"; }
-.callout.alerta  { border-left-color: var(--gold);  background: #fff8e8; }
-.callout.alerta > p:first-child::before  { content: "⚠️"; }
-.callout.clave   { border-left-color: var(--teal);  background: #eaf8f7; }
-.callout.clave > p:first-child::before   { content: "🔑"; }
-
-/* ===================== TARJETAS KPI ===================== */
-.kpis {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 16px; margin: 26px 0 34px;
-}
-.kpi {
-  position: relative; padding: 18px 18px 16px; background: #fff;
-  border: 1px solid var(--line); border-radius: 14px;
-  box-shadow: 0 6px 20px rgba(15,39,66,.08); overflow: hidden;
-}
-.kpi::before {
-  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 5px;
-  background: var(--teal);
-}
-.kpi.warn::before { background: var(--gold); }
-.kpi.bad::before  { background: var(--red); }
-.kpi.good::before { background: #2fa36b; }
-.kpi .v { font-size: 1.9em; font-weight: 800; color: var(--navy); line-height: 1.1; }
-.kpi .u { font-size: .5em; font-weight: 600; color: var(--muted); margin-left: 4px; }
-.kpi .l { margin-top: 6px; font-size: .84em; color: var(--muted); line-height: 1.4; }
-
-/* ===================== FASES (chips) ===================== */
-.fases { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
-.fase {
-  flex: 1 1 200px; padding: 12px 16px; border-radius: 10px;
-  background: #f1f7fb; border: 1px solid var(--line);
-  font-size: .9em; color: var(--ink);
-}
-.fase b { display: block; color: var(--blue); font-size: .8em; letter-spacing: .12em; }
-
-/* ===================== MISC ===================== */
-hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
-ul, ol { padding-left: 24px; }
-ul li::marker { color: var(--teal); }
-::selection { background: #bfe6e5; }
-
-@media (max-width: 800px) {
-  .main-container { margin: 0; padding: 0 20px 36px; border-radius: 0; }
-  #header { margin: 0 -20px 30px; padding: 40px 24px 36px; }
-  #header::after { left: 24px; }
-  #header h1.title { font-size: 1.8em; }
-  body { font-size: 14.5px; }
-  p { text-align: left; }
-}
-@media print {
-  body { background: #fff; }
-  .main-container { box-shadow: none; margin: 0; max-width: 100%; }
-  table, .kpi, img { box-shadow: none; }
-  h1, h2, h3 { page-break-after: avoid; }
-  table, img, .kpi { page-break-inside: avoid; }
-}
-```
 
 ```{r configuracion, include=FALSE}
 knitr::opts_chunk$set(
-  echo = TRUE,
+  echo = FALSE,
   message = FALSE,
   warning = FALSE,
-  comment = NA,
   fig.align = "center",
-  fig.width = 9,
-  fig.height = 5.5,
-  out.width = "92%",
-  dpi = 130
+  fig.width = 8,
+  fig.height = 5,
+  out.width = "90%",
+  dpi = 150
 )
 
-# Cargar los procesos en orden para que el informe pueda generarse
-# desde una sesión limpia de RStudio.
+# Cargar los scripts del proyecto
 source(file.path("R", "01_eda.R"))
 source(file.path("R", "02_modelado.R"))
 source(file.path("R", "04_arbol_de_regresion.R"))
 source(file.path("R", "03_evaluacion.R"))
+
+# Función general para presentar tablas en PDF
+tabla_pdf <- function(datos, titulo, digitos = 2, tamano = 9) {
+
+  # Conservar los nombres de fila cuando se trabaja con matrices
+  if (is.matrix(datos)) {
+    datos <- as.data.frame(datos)
+
+    if (!is.null(rownames(datos))) {
+      datos <- data.frame(
+        Variable = rownames(datos),
+        datos,
+        row.names = NULL,
+        check.names = FALSE
+      )
+    }
+  }
+
+  # Asegurar que el objeto sea un data.frame
+  datos <- as.data.frame(datos, check.names = FALSE)
+
+  knitr::kable(
+    datos,
+    format = "latex",
+    booktabs = TRUE,
+    caption = titulo,
+    digits = digitos,
+    align = "c",
+    row.names = FALSE,
+    escape = TRUE
+  ) |>
+    kableExtra::kable_styling(
+      latex_options = c("hold_position", "scale_down"),
+      font_size = tamano,
+      position = "center"
+    )
+}
 ```
 
 # Introducción
@@ -304,19 +82,21 @@ Para el desarrollo se utiliza el conjunto de datos procesado durante el Laborato
 
 Se implementan dos modelos supervisados: regresión lineal y árbol de regresión. Adicionalmente, se utiliza un método de referencia basado en las ventas del mes anterior para evaluar si los modelos desarrollados consiguen mejorar las predicciones.
 
-<div class="kpis">
-  <div class="kpi"><div class="v">56.046</div><div class="l">Líneas de pedido analizadas</div></div>
-  <div class="kpi"><div class="v">30<span class="u">meses</span></div><div class="l">Serie mensual de la categoría Bikes (ene 2020 – jun 2022)</div></div>
-  <div class="kpi good"><div class="v">136,50<span class="u">MAE</span></div><div class="l">Mejor modelo supervisado: árbol de regresión</div></div>
-  <div class="kpi warn"><div class="v">110,50<span class="u">MAE</span></div><div class="l">Método de referencia (mes anterior): mejor resultado global</div></div>
-</div>
+## Indicadores generales del proyecto
 
-<div class="fases">
-  <div class="fase"><b>FASE I</b>Diagnóstico y análisis exploratorio</div>
-  <div class="fase"><b>FASE II</b>Modelado y entrenamiento</div>
-  <div class="fase"><b>FASE III</b>Evaluación comparativa</div>
-  <div class="fase"><b>FASE IV</b>Interpretación y recomendaciones</div>
-</div>
+| Indicador | Resultado |
+|:---|---:|
+| Líneas de pedido analizadas | 56.046 |
+| Meses de la serie temporal | 30 |
+| MAE del mejor modelo supervisado (árbol) | 136,50 |
+| MAE del método de referencia | 110,50 |
+
+## Etapas del proyecto
+
+1. **Fase I:** Diagnóstico y análisis exploratorio.
+2. **Fase II:** Modelado y entrenamiento.
+3. **Fase III:** Evaluación comparativa.
+4. **Fase IV:** Interpretación y recomendaciones.
 
 # Fase I. Diagnóstico inicial y análisis exploratorio
 
@@ -324,7 +104,7 @@ Se implementan dos modelos supervisados: regresión lineal y árbol de regresió
 
 El conjunto de datos procesado en el Laboratorio 4 contiene una fila por línea de pedido. Para comenzar el análisis, se carga la información y se verifican sus dimensiones, valores faltantes y registros duplicados.
 
-```{r diagnostico-inicial, echo=TRUE, message=FALSE}
+```{r diagnostico-inicial}
 resumen_inicial <- data.frame(
   filas = nrow(datos),
   columnas = ncol(datos),
@@ -332,9 +112,9 @@ resumen_inicial <- data.frame(
   filas_duplicadas = sum(duplicated(datos))
 )
 
-knitr::kable(
+tabla_pdf(
   resumen_inicial,
-  caption = "Dimensiones y calidad inicial del conjunto de datos"
+  "Dimensiones y calidad inicial del conjunto de datos"
 )
 ```
 
@@ -345,23 +125,33 @@ El conjunto contiene 56.046 registros y 133 variables. Esta estructura permite r
 Se identifican los tipos de datos y la cantidad de valores distintos de las principales columnas utilizadas durante el análisis.
 
 ```{r tipos-cardinalidad}
-tipos_datos <- data.frame(
-  tipo = names(table(
-    vapply(datos, function(x) class(x)[1], character(1))
-  )),
-  cantidad_columnas = as.integer(table(
-    vapply(datos, function(x) class(x)[1], character(1))
-  ))
+tipos_columnas <- vapply(
+  datos,
+  function(x) class(x)[1],
+  character(1)
 )
 
-knitr::kable(
+tipos_datos <- as.data.frame(
+  table(tipos_columnas),
+  stringsAsFactors = FALSE
+)
+
+names(tipos_datos) <- c("tipo", "cantidad_columnas")
+
+tabla_pdf(
   tipos_datos,
-  caption = "Distribución de variables según su tipo de dato"
+  "Distribución de variables según su tipo de dato"
 )
 
 columnas_clave <- intersect(
-  c("id_venta", "numero_orden", "linea_orden",
-    "fecha_orden", "cantidad", "ventas_estimadas"),
+  c(
+    "id_venta",
+    "numero_orden",
+    "linea_orden",
+    "fecha_orden",
+    "cantidad",
+    "ventas_estimadas"
+  ),
   names(datos)
 )
 
@@ -379,9 +169,9 @@ resumen_cardinalidad <- data.frame(
   )
 )
 
-knitr::kable(
+tabla_pdf(
   resumen_cardinalidad,
-  caption = "Cardinalidad de las variables principales"
+  "Cardinalidad de las variables principales"
 )
 ```
 
@@ -405,9 +195,9 @@ resumen_calidad <- data.frame(
   )
 )
 
-knitr::kable(
+tabla_pdf(
   resumen_calidad,
-  caption = "Indicadores de calidad de los datos"
+  "Indicadores de calidad de los datos"
 )
 
 columnas_con_nulos <- sort(
@@ -416,15 +206,22 @@ columnas_con_nulos <- sort(
 )
 
 if (length(columnas_con_nulos) > 0) {
-  knitr::kable(
-    data.frame(
-      columna = names(columnas_con_nulos),
-      valores_faltantes = as.integer(columnas_con_nulos)
-    ),
-    caption = "Variables que presentan valores faltantes"
+
+  tabla_nulos <- data.frame(
+    columna = names(columnas_con_nulos),
+    valores_faltantes = as.integer(columnas_con_nulos)
   )
+
+  tabla_pdf(
+    tabla_nulos,
+    "Variables que presentan valores faltantes"
+  )
+
 } else {
-  cat("No se identificaron valores faltantes en el conjunto de datos.")
+
+  cat(
+    "\n\n**Resultado:** No se identificaron valores faltantes en el conjunto de datos.\n\n"
+  )
 }
 ```
 
@@ -433,17 +230,19 @@ if (length(columnas_con_nulos) > 0) {
 Se identificaron las categorías de productos mediante sus variables indicadoras y se examinó la cobertura mensual de cada una.
 
 ```{r cobertura-categorias}
-knitr::kable(
-  data.frame(
-    categoria = colnames(lineas_por_mes),
-    meses_con_ventas = as.integer(
-      colSums(lineas_por_mes > 0)
-    ),
-    meses_sin_registros = as.integer(
-      colSums(lineas_por_mes == 0)
-    )
+resumen_categorias <- data.frame(
+  categoria = colnames(lineas_por_mes),
+  meses_con_ventas = as.integer(
+    colSums(lineas_por_mes > 0)
   ),
-  caption = "Cobertura mensual de ventas por categoría"
+  meses_sin_registros = as.integer(
+    colSums(lineas_por_mes == 0)
+  )
+)
+
+tabla_pdf(
+  resumen_categorias,
+  "Cobertura mensual de ventas por categoría"
 )
 ```
 
@@ -453,10 +252,7 @@ Esta continuidad permite construir una serie temporal sin meses faltantes y desa
 
 La pregunta de investigación planteada es:
 
-<div class="pregunta">
-  <span class="etq">PREGUNTA DE INVESTIGACIÓN</span>
-  <span class="txt">¿Cuántas bicicletas se venderán durante el próximo mes, considerando el comportamiento histórico de las ventas?</span>
-</div>
+> **Pregunta de investigación:** ¿Cuántas bicicletas se venderán durante el próximo mes, considerando el comportamiento histórico de las ventas?
 
 ## Construcción de la serie temporal
 
@@ -465,24 +261,27 @@ Para recuperar las cantidades originales se utiliza el archivo `fact_sales.csv`,
 Las unidades originales se agrupan mensualmente para obtener la serie temporal correspondiente a la categoría Bikes.
 
 ```{r serie-temporal}
-knitr::kable(
+tabla_pdf(
   head(ventas_mensuales_bikes, 6),
-  caption = "Primeros seis meses de la serie temporal"
+  "Primeros seis meses de la serie temporal"
 )
 
-knitr::kable(
+tabla_pdf(
   tail(ventas_mensuales_bikes, 6),
-  caption = "Últimos seis meses de la serie temporal"
+  "Últimos seis meses de la serie temporal"
 )
 
 cat(
-  "Total de observaciones mensuales:",
-  nrow(ventas_mensuales_bikes)
+  "\n\n**Total de observaciones mensuales:** ",
+  nrow(ventas_mensuales_bikes),
+  "\n\n",
+  sep = ""
 )
 ```
 
 ```{r grafico-serie-temporal, fig.width=9, fig.height=5}
 par(mar = c(4.5, 4.8, 3.5, 1), bg = "white", family = "sans")
+
 plot(
   ventas_mensuales_bikes$fecha_mes,
   ventas_mensuales_bikes$unidades,
@@ -490,79 +289,102 @@ plot(
   xlab = "Mes",
   ylab = "Bicicletas vendidas",
   main = "Evolución mensual de las ventas de bicicletas",
-  col.main = "#0f2742", col.lab = "#243447", font.main = 2
+  col.main = "#0f2742",
+  col.lab = "#243447",
+  font.main = 2
 )
+
 grid(col = "#e1e8f0", lty = 1)
-lines(ventas_mensuales_bikes$fecha_mes, ventas_mensuales_bikes$unidades,
-      col = "#1f5f8b", lwd = 2.5)
-points(ventas_mensuales_bikes$fecha_mes, ventas_mensuales_bikes$unidades,
-       pch = 21, bg = "#12a3a0", col = "white", cex = 1.4)
+
+lines(
+  ventas_mensuales_bikes$fecha_mes,
+  ventas_mensuales_bikes$unidades,
+  col = "#1f5f8b",
+  lwd = 2.5
+)
+
+points(
+  ventas_mensuales_bikes$fecha_mes,
+  ventas_mensuales_bikes$unidades,
+  pch = 21,
+  bg = "#12a3a0",
+  col = "white",
+  cex = 1.4
+)
 ```
 
 La serie presenta una tendencia general ascendente durante el periodo analizado. Las ventas pasan de 184 unidades en enero de 2020 a 1.157 unidades en junio de 2022.
 
-::: {.callout .alerta}
-Este comportamiento evidencia un crecimiento importante en la demanda histórica, aunque la tendencia observada no garantiza que el crecimiento se mantenga en los periodos futuros.
-:::
+**Nota:** Este comportamiento evidencia un crecimiento importante en la demanda histórica, aunque la tendencia observada no garantiza que el crecimiento se mantenga en los periodos futuros.
 
 ## Identificación de valores atípicos
 
 Se utilizó el criterio de Tukey, basado en el rango intercuartílico, para identificar observaciones que se encuentran fuera de los límites estadísticos establecidos.
 
 ```{r analisis-atipicos}
-knitr::kable(
-  data.frame(
-    primer_cuartil = q1,
-    tercer_cuartil = q3,
-    rango_intercuartilico = rango_intercuartilico,
-    limite_inferior = limite_inferior,
-    limite_superior = limite_superior
-  ),
-  caption = "Límites estadísticos para la identificación de valores atípicos"
+limites_atipicos <- data.frame(
+  primer_cuartil = q1,
+  tercer_cuartil = q3,
+  rango_intercuartilico = rango_intercuartilico,
+  limite_inferior = limite_inferior,
+  limite_superior = limite_superior
 )
 
-knitr::kable(
+tabla_pdf(
+  limites_atipicos,
+  "Límites estadísticos para la identificación de valores atípicos",
+  tamano = 8
+)
+
+tabla_pdf(
   meses_atipicos,
-  caption = "Meses identificados como potencialmente atípicos"
+  "Meses identificados como potencialmente atípicos",
+  tamano = 8
 )
 
-knitr::kable(
+tabla_pdf(
   resumen_atipicos,
-  caption = "Análisis de pedidos y unidades correspondientes a los meses atípicos"
+  "Análisis de pedidos y unidades correspondientes a los meses atípicos",
+  tamano = 8
 )
 ```
 
 ```{r grafico-atipicos, fig.width=7, fig.height=5}
 par(mar = c(4, 4.8, 3.5, 1))
+
 boxplot(
   entrenamiento$unidades,
-  col = "#9fd3d2", border = "#1f5f8b", lwd = 2,
-  outpch = 21, outbg = "#d6455d", outcol = "white", outcex = 1.5,
+  col = "#9fd3d2",
+  border = "#1f5f8b",
+  lwd = 2,
+  outpch = 21,
+  outbg = "#d6455d",
+  outcol = "white",
+  outcex = 1.5,
   ylab = "Bicicletas vendidas",
   main = "Distribución de ventas mensuales en entrenamiento",
   col.main = "#0f2742"
 )
 ```
 
-::: {.callout .info}
 La identificación estadística de valores atípicos no implica necesariamente que los registros sean incorrectos.
 
 Por este motivo, se examinaron los pedidos, las líneas de venta y las cantidades correspondientes a los meses identificados. Los valores deben interpretarse considerando su comportamiento comercial y no eliminarse automáticamente por superar los límites estadísticos.
-:::
 
 ## Preparación de predictores y correlación
 
 Para el desarrollo de los modelos se utilizaron dos variables predictoras:
 
-- Índice mensual: representa la posición cronológica de cada observación.
-- Unidades del mes anterior: representa las ventas registradas durante el mes inmediatamente anterior.
+- **Índice mensual:** representa la posición cronológica de cada observación.
+- **Unidades del mes anterior:** representa las ventas registradas durante el mes inmediatamente anterior.
 
 La variable objetivo corresponde a las unidades mensuales vendidas de bicicletas.
 
 ```{r correlaciones}
-knitr::kable(
+tabla_pdf(
   round(matriz_correlacion, 3),
-  caption = "Matriz de correlación de Pearson"
+  "Matriz de correlación de Pearson",
+  tamano = 9
 )
 ```
 
@@ -581,9 +403,11 @@ Debido a la construcción de la variable de rezago, el primer mes del conjunto d
 
 ```{r resumen-particionamiento}
 resumen_particion <- data.frame(
-  conjunto = c("Entrenamiento original",
-               "Entrenamiento utilizable",
-               "Prueba"),
+  conjunto = c(
+    "Entrenamiento original",
+    "Entrenamiento utilizable",
+    "Prueba"
+  ),
   observaciones = c(
     nrow(entrenamiento),
     nrow(entrenamiento_modelo),
@@ -602,22 +426,23 @@ resumen_particion <- data.frame(
 )
 
 resumen_particion$fecha_inicial <- format(
-  resumen_particion$fecha_inicial, "%Y-%m"
+  resumen_particion$fecha_inicial,
+  "%Y-%m"
 )
 
 resumen_particion$fecha_final <- format(
-  resumen_particion$fecha_final, "%Y-%m"
+  resumen_particion$fecha_final,
+  "%Y-%m"
 )
 
-knitr::kable(
+tabla_pdf(
   resumen_particion,
-  caption = "Distribución cronológica de los conjuntos de datos"
+  "Distribución cronológica de los conjuntos de datos",
+  tamano = 8
 )
 ```
 
-::: {.callout .clave}
 La separación temporal evita utilizar observaciones futuras para entrenar los modelos que serán evaluados con los meses posteriores.
-:::
 
 # Fase II. Modelado y entrenamiento
 
@@ -633,10 +458,11 @@ Se compararon dos formulaciones:
 2. Regresión lineal utilizando las unidades del mes anterior y el índice mensual.
 
 ```{r validacion-lineal}
-knitr::kable(
+tabla_pdf(
   comparacion_lineal,
-  caption = "Resultados de validación cronológica de la regresión lineal",
-  digits = 2
+  "Resultados de validación cronológica de la regresión lineal",
+  digitos = 2,
+  tamano = 8
 )
 ```
 
@@ -654,21 +480,33 @@ El modelo definitivo se ajustó con las 23 observaciones utilizables del conjunt
 ```{r ecuacion-lineal}
 coeficientes <- coef(modelo_lineal_final)
 
-knitr::kable(
-  data.frame(
-    parametro = names(coeficientes),
-    coeficiente = as.numeric(coeficientes)
-  ),
-  caption = "Coeficientes de la regresión lineal",
-  digits = 4
+tabla_coeficientes <- data.frame(
+  parametro = names(coeficientes),
+  coeficiente = as.numeric(coeficientes)
+)
+
+tabla_pdf(
+  tabla_coeficientes,
+  "Coeficientes de la regresión lineal",
+  digitos = 4
 )
 ```
 
 La ecuación obtenida es:
 
-\[
-\widehat{Y} = -53.8322 + 1.2905X
-\]
+```{r ecuacion-dinamica, results='asis'}
+intercepto <- unname(coeficientes[1])
+pendiente <- unname(coeficientes[2])
+
+cat(
+  sprintf(
+    "\\[\\widehat{Y} = %.4f %s %.4fX\\]\n\n",
+    intercepto,
+    ifelse(pendiente < 0, "-", "+"),
+    abs(pendiente)
+  )
+)
+```
 
 Donde:
 
@@ -691,20 +529,40 @@ Para seleccionar la configuración se probaron profundidades máximas de 1, 2 y 
 ### Resultados de la validación cronológica
 
 ```{r validacion-arbol}
-knitr::kable(
-  tabla_validacion_arbol,
-  caption = "Comparación de configuraciones del árbol de regresión",
-  digits = 2
+tabla_validacion_arbol_pdf <- tabla_validacion_arbol
+
+if ("cp" %in% names(tabla_validacion_arbol_pdf)) {
+  tabla_validacion_arbol_pdf$cp <- formatC(
+    tabla_validacion_arbol_pdf$cp,
+    format = "f",
+    digits = 3
+  )
+}
+
+tabla_pdf(
+  tabla_validacion_arbol_pdf,
+  "Comparación de configuraciones del árbol de regresión",
+  tamano = 8
 )
 ```
 
 La configuración seleccionada fue:
 
 ```{r mejor-arbol}
-knitr::kable(
-  mejor_configuracion,
-  caption = "Configuración seleccionada para el árbol de regresión",
-  digits = 2
+mejor_configuracion_pdf <- mejor_configuracion
+
+if ("cp" %in% names(mejor_configuracion_pdf)) {
+  mejor_configuracion_pdf$cp <- formatC(
+    mejor_configuracion_pdf$cp,
+    format = "f",
+    digits = 3
+  )
+}
+
+tabla_pdf(
+  mejor_configuracion_pdf,
+  "Configuración seleccionada para el árbol de regresión",
+  tamano = 8
 )
 ```
 
@@ -739,39 +597,90 @@ Los modelos se evaluaron utilizando los mismos seis meses independientes, compre
 
 Se utilizaron las siguientes métricas:
 
-- MAE: error absoluto medio.
-- ECM: error cuadrático medio.
-- RMSE: raíz del error cuadrático medio.
-- R²: coeficiente de determinación.
+- **MAE:** error absoluto medio.
+- **ECM:** error cuadrático medio.
+- **RMSE:** raíz del error cuadrático medio.
+- **R²:** coeficiente de determinación.
 
 ```{r comparacion-final}
-knitr::kable(
-  round(comparacion_final, 2),
-  caption = "Comparación de los tres métodos sobre el conjunto de prueba"
+# Utilizar el objeto de comparación disponible en el script de evaluación
+if (exists("comparacion_final")) {
+  resultados_comparacion <- comparacion_final
+} else if (exists("metricas_comparacion")) {
+  resultados_comparacion <- metricas_comparacion
+} else {
+  stop("No se encontró comparacion_final ni metricas_comparacion. Revise 03_evaluacion.R.")
+}
+
+# Convertir la matriz a tabla y conservar el nombre de cada método
+if (is.matrix(resultados_comparacion)) {
+  comparacion_final_pdf <- data.frame(
+    Metodo = rownames(resultados_comparacion),
+    as.data.frame(resultados_comparacion),
+    row.names = NULL,
+    check.names = FALSE
+  )
+} else {
+  comparacion_final_pdf <- as.data.frame(
+    resultados_comparacion,
+    check.names = FALSE
+  )
+
+  if (!"Metodo" %in% names(comparacion_final_pdf)) {
+    comparacion_final_pdf <- data.frame(
+      Metodo = rownames(comparacion_final_pdf),
+      comparacion_final_pdf,
+      row.names = NULL,
+      check.names = FALSE
+    )
+  }
+}
+
+tabla_pdf(
+  comparacion_final_pdf,
+  "Comparación de los tres métodos sobre el conjunto de prueba",
+  digitos = 2,
+  tamano = 8
 )
 ```
 
 ## Comparación de errores
 
 ```{r grafico-comparacion, fig.width=8, fig.height=5}
+# Recuperar las métricas MAE respetando el orden de los métodos
+if (is.matrix(resultados_comparacion)) {
+  valores_mae <- resultados_comparacion[, "MAE"]
+  nombres_metodos <- rownames(resultados_comparacion)
+} else {
+  valores_mae <- resultados_comparacion$MAE
+  nombres_metodos <- resultados_comparacion$Metodo
+}
+
 par(mar = c(6, 4.8, 3.5, 1))
+
 colores <- c("#d6455d", "#f2b134", "#12a3a0")
+
 b <- barplot(
-  comparacion_final[, "MAE"],
-  names.arg = c(
-    "Regresión lineal",
-    "Árbol de regresión",
-    "Referencia"
-  ),
-  col = colores, border = NA,
+  valores_mae,
+  names.arg = nombres_metodos,
+  col = colores,
+  border = NA,
   ylab = "MAE (bicicletas)",
   main = "Comparación del error absoluto medio",
   col.main = "#0f2742",
-  ylim = c(0, max(comparacion_final[, "MAE"]) * 1.18)
+  ylim = c(0, max(valores_mae) * 1.18),
+  las = 2,
+  cex.names = 0.8
 )
-text(b, comparacion_final[, "MAE"],
-     labels = round(comparacion_final[, "MAE"], 2),
-     pos = 3, font = 2, col = "#0f2742")
+
+text(
+  b,
+  valores_mae,
+  labels = round(valores_mae, 2),
+  pos = 3,
+  font = 2,
+  col = "#0f2742"
+)
 ```
 
 Un menor valor de MAE representa una menor desviación absoluta promedio entre las unidades reales y las estimadas.
@@ -779,10 +688,11 @@ Un menor valor de MAE representa una menor desviación absoluta promedio entre l
 ## Predicciones de la regresión lineal
 
 ```{r predicciones-lineales}
-knitr::kable(
+tabla_pdf(
   tabla_evaluacion,
-  caption = "Predicciones de la regresión lineal durante los meses de prueba",
-  digits = 2
+  "Predicciones de la regresión lineal durante los meses de prueba",
+  digitos = 2,
+  tamano = 8
 )
 ```
 
@@ -793,13 +703,25 @@ El modelo sobreestimó las ventas reales durante los seis meses evaluados. El ma
 ## Predicciones del árbol de regresión
 
 ```{r predicciones-arbol}
-knitr::kable(
-  transform(
-    evaluacion_arbol_mensual,
-    prediccion_arbol = round(prediccion_arbol, 2),
-    error_arbol = round(error_arbol, 2)
-  ),
-  caption = "Predicciones del árbol de regresión durante los meses de prueba"
+tabla_arbol_pdf <- evaluacion_arbol_mensual
+
+# Redondear las columnas numéricas para facilitar la lectura
+columnas_numericas <- vapply(
+  tabla_arbol_pdf,
+  is.numeric,
+  logical(1)
+)
+
+tabla_arbol_pdf[columnas_numericas] <- lapply(
+  tabla_arbol_pdf[columnas_numericas],
+  round,
+  digits = 2
+)
+
+tabla_pdf(
+  tabla_arbol_pdf,
+  "Predicciones del árbol de regresión durante los meses de prueba",
+  tamano = 8
 )
 ```
 
@@ -831,13 +753,9 @@ Por otra parte, el método de referencia basado en las ventas del mes anterior o
 
 El coeficiente R² del árbol fue negativo (-0,34). Esto indica que sus predicciones fueron menos precisas que utilizar la media de las ventas reales del conjunto de prueba como estimación constante.
 
-::: {.callout .clave}
-Aunque el árbol fue el mejor modelo supervisado desarrollado, no logró superar el método de referencia.
-:::
+**Conclusión de la comparación:** Aunque el árbol fue el mejor modelo supervisado desarrollado, no logró superar el método de referencia.
 
-::: {.callout .alerta}
-La evaluación utiliza solamente seis meses de prueba, por lo que los resultados deben interpretarse considerando esta limitación.
-:::
+**Limitación de la evaluación:** La evaluación utiliza solamente seis meses de prueba, por lo que los resultados deben interpretarse considerando esta limitación.
 
 # Fase IV. Interpretación empresarial y recomendaciones
 
@@ -846,21 +764,24 @@ La evaluación utiliza solamente seis meses de prueba, por lo que los resultados
 El árbol de regresión permitió identificar la importancia relativa de las variables utilizadas durante sus divisiones.
 
 ```{r tabla-importancia}
-knitr::kable(
+tabla_pdf(
   tabla_importancia,
-  caption = "Importancia de las variables del árbol de regresión",
-  digits = 2
+  "Importancia de las variables del árbol de regresión",
+  digitos = 2,
+  tamano = 8
 )
 ```
 
 ```{r grafico-importancia, fig.width=8, fig.height=5}
 par(mar = c(6, 4.8, 3.5, 1))
+
 barplot(
   importancia_arbol,
   main = "Importancia de las variables del árbol de regresión",
   xlab = "Variables",
   ylab = "Importancia",
-  col = c("#1f5f8b", "#12a3a0"), border = NA,
+  col = c("#1f5f8b", "#12a3a0"),
+  border = NA,
   col.main = "#0f2742",
   las = 2
 )
@@ -882,23 +803,17 @@ Sin embargo, debido a que el método de referencia obtuvo mejores resultados que
 
 ## Recomendaciones estratégicas
 
-::: {.callout .clave}
 **1. Mejorar la planificación de inventarios.**
 
 Utilizar el comportamiento histórico de las ventas como referencia para establecer niveles de abastecimiento de bicicletas, reducir posibles faltantes y evitar acumulaciones innecesarias de inventario.
-:::
 
-::: {.callout .clave}
 **2. Implementar un seguimiento periódico de la demanda.**
 
 Realizar evaluaciones mensuales de las unidades vendidas para identificar cambios en el comportamiento comercial, actualizar las estimaciones y detectar posibles variaciones en la demanda.
-:::
 
-::: {.callout .clave}
 **3. Fortalecer los futuros modelos predictivos.**
 
 Ampliar el historial de datos e incorporar variables adicionales, como precios, promociones, estacionalidad y características de los productos. Esto permitiría desarrollar modelos con mayor capacidad para representar el comportamiento de las ventas.
-:::
 
 ## Limitaciones del estudio
 
