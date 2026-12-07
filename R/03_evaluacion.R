@@ -1,6 +1,3 @@
-############################ FASE III: EVALUACIÓN Y COMPARACIÓN DE MODELOS ############################
-
-
 # PASO 1: Verificar que los objetos necesarios estén disponibles
 
 objetos_necesarios <- c(
@@ -75,6 +72,15 @@ evaluacion_mensual$error_arbol <-
 evaluacion_mensual$error_referencia <-
   evaluacion_mensual$real - evaluacion_mensual$prediccion_referencia
 
+# Preparar la tabla específica de predicciones del árbol para el informe
+
+evaluacion_arbol_mensual <- data.frame(
+  mes = evaluacion_mensual$mes,
+  real = evaluacion_mensual$real,
+  prediccion_arbol = evaluacion_mensual$prediccion_arbol,
+  error_arbol = evaluacion_mensual$error_arbol
+)
+
 # Presentar las predicciones y los errores redondeados
 
 tabla_evaluacion <- transform(
@@ -90,6 +96,7 @@ tabla_evaluacion <- transform(
 cat("\n--- PREDICCIONES Y ERRORES POR MES ---\n")
 
 print(tabla_evaluacion, row.names = FALSE)
+
 
 
 # PASO 4: Definir la función para calcular las métricas de evaluación
@@ -250,9 +257,7 @@ cat("Métricas de evaluación guardadas correctamente.\n")
 cat("Ubicación: resultados/tablas/\n")
 
 
-# ============================================================
 # EXPORTAR GRAFICO DE COMPARACION MAE
-# ============================================================
 
 ruta_figuras <- file.path("resultados", "figuras")
 

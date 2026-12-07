@@ -1,17 +1,10 @@
 
-# ============================================================
-# ARBOL DE REGRESION
-# Proyecto III - Mineria de Datos
-# ============================================================
-
 # Cargar las librerias necesarias
 library(rpart)
 library(rpart.plot)
 
 
-# ============================================================
 # 1. COMPROBACIONES INICIALES
-# ============================================================
 
 objetos_necesarios <- c("entrenamiento_modelo", "prueba_modelo")
 
@@ -63,9 +56,7 @@ if (nrow(entrenamiento_modelo) != 23 || nrow(prueba_modelo) != 6) {
 }
 
 
-# ============================================================
 # 2. DEFINICION DE FORMULAS Y CONFIGURACIONES
-# ============================================================
 
 formulas_arbol <- list(
   solo_rezago = unidades ~ unidades_mes_anterior,
@@ -82,10 +73,7 @@ configuraciones <- expand.grid(
 
 configuraciones$cp <- 0.001
 
-
-# ============================================================
 # 3. VALIDACION CRONOLOGICA CON VENTANAS EXPANSIVAS
-# ============================================================
 
 n_inicial <- 12
 
@@ -146,9 +134,7 @@ cat("\nRESULTADOS DE LA VALIDACION CRONOLOGICA\n")
 print(tabla_validacion_arbol, row.names = FALSE)
 
 
-# ============================================================
 # 4. SELECCION DE LA MEJOR CONFIGURACION
-# ============================================================
 
 mejor_configuracion <- tabla_validacion_arbol[1, ]
 
@@ -162,9 +148,7 @@ cat(
 )
 
 
-# ============================================================
 # 5. ENTRENAMIENTO DEL MODELO DEFINITIVO
-# ============================================================
 
 modelo_arbol_final <- rpart(
   formula = formulas_arbol[[mejor_configuracion$formula]],
@@ -182,10 +166,7 @@ modelo_arbol_final <- rpart(
 cat("\nMODELO DE ARBOL DE REGRESION DEFINITIVO\n")
 print(modelo_arbol_final)
 
-
-# ============================================================
 # 6. EXPORTAR EL MODELO ENTRENADO
-# ============================================================
 
 dir.create(
   file.path("resultados", "modelos"),
@@ -201,9 +182,7 @@ saveRDS(
 cat("\nModelo de arbol guardado correctamente.\n")
 
 
-# ============================================================
 # 7. VISUALIZAR Y EXPORTAR EL ARBOL DE REGRESION
-# ============================================================
 
 dir.create(
   file.path("resultados", "figuras"),
@@ -246,9 +225,7 @@ cat("\nREGLAS Y ESTRUCTURA DEL ARBOL\n")
 print(modelo_arbol_final)
 
 
-# ============================================================
 # 8. IMPORTANCIA DE LAS VARIABLES
-# ============================================================
 
 importancia_arbol <- modelo_arbol_final$variable.importance
 
@@ -315,9 +292,7 @@ if (is.null(importancia_arbol) || length(importancia_arbol) == 0) {
 }
 
 
-# ============================================================
 # 9. EXPORTAR TABLA DE IMPORTANCIA
-# ============================================================
 
 dir.create(
   file.path("resultados", "tablas"),
@@ -336,52 +311,3 @@ write.csv(
 
 cat("\nTabla de importancia exportada correctamente.\n")
 
-
-# ============================================================
-# 10. PREDICCIONES PARA LOS SEIS MESES DE PRUEBA
-# ============================================================
-
-prediccion_arbol <- predict(
-  modelo_arbol_final,
-  newdata = prueba_modelo
-)
-
-evaluacion_arbol_mensual <- data.frame(
-  mes = prueba_modelo$mes,
-  real = prueba_modelo$unidades,
-  prediccion_arbol = as.numeric(prediccion_arbol),
-  error_arbol = prueba_modelo$unidades - as.numeric(prediccion_arbol)
-)
-
-cat("\nPREDICCIONES DEL ARBOL EN LOS MESES DE PRUEBA\n")
-
-print(
-  transform(
-    evaluacion_arbol_mensual,
-    prediccion_arbol = round(prediccion_arbol, 2),
-    error_arbol = round(error_arbol, 2)
-  ),
-  row.names = FALSE
-)
-
-
-# ============================================================
-# 11. METRICAS DEL ARBOL EN EL CONJUNTO DE PRUEBA
-# ============================================================
-
-errores_arbol <- prueba_modelo$unidades - as.numeric(prediccion_arbol)
-
-ecm_arbol <- mean(errores_arbol^2)
-
-metricas_arbol_prueba <- c(
-  MAE = mean(abs(errores_arbol)),
-  ECM = ecm_arbol,
-  RMSE = sqrt(ecm_arbol),
-  R2 = 1 - sum(errores_arbol^2) /
-    sum((prueba_modelo$unidades - mean(prueba_modelo$unidades))^2)
-)
-
-cat("\nMETRICAS DEL ARBOL EN PRUEBA\n")
-print(round(metricas_arbol_prueba, 2))
-
-cat("\nProceso del arbol de regresion finalizado correctamente.\n")

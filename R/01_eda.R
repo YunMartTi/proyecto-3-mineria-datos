@@ -1,13 +1,5 @@
 
-# ============================================================
-# ANALISIS EXPLORATORIO Y PREPARACION DE DATOS
-# Proyecto III - Mineria de Datos
-# ============================================================
-
-
-# ============================================================
 # PASO 1: CARGAR LOS DATOS Y COMPROBAR SUS DIMENSIONES
-# ============================================================
 
 source("R/01_datos.R")
 
@@ -15,10 +7,7 @@ datos <- cargar_datos()
 
 print(dim(datos))
 
-
-# ============================================================
 # PASO 2: REVISAR TIPOS Y CARDINALIDAD DE LOS DATOS
-# ============================================================
 
 tipos <- vapply(
   datos,
@@ -53,10 +42,7 @@ data.frame(
   row.names = NULL
 )
 
-
-# ============================================================
 # PASO 3: COMPROBAR VALORES FALTANTES Y DUPLICADOS
-# ============================================================
 
 nulos <- colSums(is.na(datos))
 
@@ -76,10 +62,7 @@ cat(
 
 sort(nulos[nulos > 0], decreasing = TRUE)
 
-
-# ============================================================
 # PASO 4: COMPROBAR LA COBERTURA TEMPORAL DE LOS DATOS
-# ============================================================
 
 fecha_orden <- as.Date(
   substr(datos$fecha_orden, 1, 10),
@@ -93,10 +76,7 @@ mes_orden <- format(fecha_orden, "%Y-%m")
 print(range(fecha_orden))
 print(length(unique(mes_orden)))
 
-
-# ============================================================
 # PASO 5: RECUPERAR LA CATEGORIA DEL PRODUCTO
-# ============================================================
 
 columnas_categoria <- grep(
   "^categoria_",
@@ -122,10 +102,7 @@ categoria <- sub(
   columnas_categoria[posicion_categoria]
 )
 
-
-# ============================================================
 # PASO 6: REVISAR LA COBERTURA MENSUAL POR CATEGORIA
-# ============================================================
 
 meses_calendario <- format(
   seq(
@@ -152,21 +129,23 @@ print(
   )
 )
 
-# Segun la tabla, Bikes es la categoria con mejor cobertura
-# para el pronostico, ya que tiene registros en los 30 meses
-# consecutivos.
-#
-# Pregunta del proyecto:
-# ¿Cuantas bicicletas se venderan el proximo mes?
 
+# Validar continuidad de la cobertura mensual.
 
-# ============================================================
+meses_observados <- sort(unique(mes_orden))
+
+stopifnot(
+  length(meses_calendario) == 30,
+  identical(meses_observados, meses_calendario)
+)
+
+cat(
+  "Validacion correcta: existen 30 meses consecutivos ",
+  "sin interrupciones en el periodo analizado.\n",
+  sep = ""
+)
+
 # PASO 7: CONSTRUIR LA SERIE MENSUAL DE BICICLETAS
-# ============================================================
-
-# Recuperar la cantidad original de unidades vendidas.
-# La columna cantidad de data_process.csv fue estandarizada
-# durante el Laboratorio 4.
 
 ventas_originales <- read.csv(
   file.path("datos", "fact_sales.csv")
@@ -184,11 +163,25 @@ posicion_venta <- match(
   ventas_originales$sales_id
 )
 
-stopifnot(!anyNA(posicion_venta))
-
 cantidad_original <- ventas_originales$ORDER_QUANTITY[posicion_venta]
 
-stopifnot(!anyNA(cantidad_original))
+
+# Validar correspondencia con las ventas originales.
+
+stopifnot(
+  length(posicion_venta) == nrow(datos),
+  !anyNA(posicion_venta),
+  !anyNA(cantidad_original),
+  all(is.finite(cantidad_original)),
+  all(cantidad_original > 0),
+  all(cantidad_original == floor(cantidad_original))
+)
+
+cat(
+  "Validacion correcta: todas las cantidades originales ",
+  "corresponden a registros validos.\n",
+  sep = ""
+)
 
 print(table(cantidad_original))
 
@@ -212,10 +205,7 @@ cat(
   "30 observaciones consecutivas, de enero de 2020 a junio de 2022."
 )
 
-
-# ============================================================
 # PASO 8: GRAFICAR Y EXPORTAR LA SERIE MENSUAL
-# ============================================================
 
 ventas_mensuales_bikes$fecha_mes <- as.Date(
   paste0(ventas_mensuales_bikes$mes, "-01")
@@ -283,10 +273,7 @@ graficar_evolucion_mensual()
 
 cat("\nGrafico de evolucion mensual exportado correctamente.\n")
 
-
-# ============================================================
 # PASO 9: DIVIDIR LA SERIE EN ENTRENAMIENTO Y PRUEBA
-# ============================================================
 
 serie_ordenada <- ventas_mensuales_bikes[
   order(ventas_mensuales_bikes$fecha_mes),
@@ -326,10 +313,7 @@ cat(
 
 print(range(prueba$fecha_mes))
 
-
-# ============================================================
 # PASO 10: IDENTIFICACION Y ANALISIS DE VALORES ATIPICOS
-# ============================================================
 
 # Calcular cuartiles y limites mediante IQR.
 # Se utiliza unicamente el conjunto de entrenamiento.
@@ -532,15 +516,7 @@ if ("2021-12" %in% detalle_atipicos$mes) {
   print(head(ventas_diarias_diciembre, 5))
 }
 
-# Interpretacion:
-# Los valores identificados como atipicos corresponden a meses
-# con actividad comercial y cantidades validas.
-# Por lo tanto, se conservan en el conjunto de datos.
-
-
-# ============================================================
 # PASO 11: PREPARACION DE PREDICTORES Y CORRELACION
-# ============================================================
 
 # Crear las variables predictoras.
 
@@ -641,9 +617,6 @@ cat(
   "por lo que esta relacion debe considerarse al interpretar los modelos.\n"
 )
 
-
-# ============================================================
 # FIN DEL ANALISIS EXPLORATORIO
-# ============================================================
 
 cat("\nAnalisis exploratorio y preparacion de datos finalizados.\n")
