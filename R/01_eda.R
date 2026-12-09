@@ -279,6 +279,8 @@ serie_ordenada <- ventas_mensuales_bikes[
   order(ventas_mensuales_bikes$fecha_mes),
 ]
 
+# Definir la proporción de datos destinada al entrenamiento (80 %).
+
 proporcion_entrenamiento <- 0.80
 
 n_meses <- nrow(serie_ordenada)
@@ -287,6 +289,7 @@ n_entrenamiento <- floor(
   proporcion_entrenamiento * n_meses
 )
 
+# Dividir la serie temporal en conjuntos de entrenamiento y prueba.
 indices_entrenamiento <- seq_len(n_entrenamiento)
 
 entrenamiento <- serie_ordenada[
@@ -335,6 +338,8 @@ q3 <- unname(
     type = 7
   )
 )
+
+# Calcular el rango intercuartílico mediante la diferencia entre Q3 y Q1.
 
 rango_intercuartilico <- q3 - q1
 
